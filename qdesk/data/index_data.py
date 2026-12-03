@@ -102,6 +102,10 @@ class KLine:
     frame: pd.DataFrame
     source: str = "tencent"
     net_calls: int = field(default=0, compare=False)
+    # ★ 腾讯接口会静默少给数据（请求 2000 根只回 641 根）。这两个字段让调用方
+    #   能看出"拿到的是不是全部"，而不是把"只有 641 根"当成"该标的历史就这么短"。
+    truncated: bool = field(default=False, compare=False)
+    requested: int = field(default=800, compare=False)
 
     @property
     def close(self) -> pd.Series:
@@ -146,7 +150,16 @@ def fetch_kline(
         age_h = (time.time() - cp.stat().st_mtime) / 3600.0
         if age_h <= max_age_hours:
             frame = pd.read_parquet(cp)
-            return KLine(code=code, name=sym, frame=frame, source="cache", net_calls=0)
+            # ★ 缓存必须自检，否则会把「写坏的缓存」当成「完整历史」一直用下去。
+            #   真实教训：修复 fetch 的静默少给之后，重跑仍是 641 根——因为
+            #   use_cache=True 直接命中了修复前写进去的 641 行缓存，
+            #   连 truncated 标记都被缓存里的 False 覆盖掉了。
+            #   判据：缓存行数 < 请求量 × 0.8 且请求量 > 800 → 视为坏缓存，重抓。
+            if int(limit) > 800 and len(frame) < int(limit) * 0.8:
+                cp.unlink(missing_ok=True)   # 删掉坏缓存，落到下面的网络路径
+            else:
+                return KLine(code=code, name=sym, frame=frame, source="cache",
+                             net_calls=0, requested=int(limit))
 
     last_err: Exception | None = None
     for attempt in range(retries):
@@ -165,6 +178,26 @@ def fetch_kline(
             rows = node.get("qfqday") or node.get("day") or []
             if not rows:
                 raise IndexFetchError(f"{sym} 的 day 序列为空")
+
+            # ★ 腾讯接口会**静默少给**：请求 limit=2000 时 sh510300 只回 641 根
+            #   （而 limit=800 回 801 根，反而更多）。这不是报错，是"成功但缺数据"，
+            #   最容易被当成"该 ETF 只有这么久的历史"。
+            #   判据：拿到的根数 < 请求量的 80% 且请求量 > 800 时，降级重试 800。
+            #   降级后若根数变多，就用降级结果；否则保留原结果并标注 truncated。
+            if int(limit) > 800 and len(rows) < int(limit) * 0.8:
+                try:
+                    resp2 = requests.get(
+                        TX_URL, params={"param": f"{sym},day,,,800,qfq"},
+                        timeout=timeout, headers=_UA,
+                    )
+                    resp2.raise_for_status()
+                    node2 = (resp2.json().get("data") or {}).get(sym) or {}
+                    rows2 = node2.get("qfqday") or node2.get("day") or []
+                    net_calls += 1
+                    if len(rows2) > len(rows):
+                        rows = rows2
+                except Exception:  # noqa: BLE001
+                    pass  # 降级失败就沿用原结果，但下面的 truncated 标记仍然生效
             frame = pd.DataFrame([r[:6] for r in rows], columns=TX_COLUMNS)
             frame["date"] = pd.to_datetime(frame["date"])
             for c in TX_COLUMNS[1:]:
@@ -180,8 +213,10 @@ def fetch_kline(
                 CACHE_DIR.mkdir(parents=True, exist_ok=True)
                 frame.to_parquet(cp, index=False)
             name = str(node.get("qt", {}).get(sym, [sym])[1]) if isinstance(node.get("qt"), dict) else sym
+            truncated = int(limit) > 800 and len(frame) < int(limit) * 0.8
             return KLine(code=code, name=name or sym, frame=frame,
-                         source="tencent", net_calls=net_calls)
+                         source="tencent", net_calls=net_calls,
+                         truncated=truncated, requested=int(limit))
         except Exception as exc:  # noqa: BLE001
             last_err = exc
             time.sleep(0.4 * (attempt + 1))
@@ -308,6 +343,23 @@ def selftest() -> None:
     print(f"  G5 三指数合成基准（{len(b)} 行，年化 {ann:.1%}）           PASS")
 
     # G6 缓存命中不重复打网络
+    # G8 静默少给必须被识别：请求 2000 根时腾讯对部分 ETF 只回 641 根，
+    #    而请求 800 根反而回 801 根。判据是「大请求拿到的根数不应少于小请求」。
+    #    ★ 这条门是被真实数据逼出来的：不加它，641 根会被当成"该 ETF 历史就这么短"。
+    big = fetch_kline("510300", kind="etf", limit=2000, use_cache=False)
+    small = fetch_kline("510300", kind="etf", limit=800, use_cache=False)
+    assert len(big.close) >= len(small.close) * 0.95, (
+        f"G8 失败：请求 2000 根只拿到 {len(big.close)} 根，"
+        f"而请求 800 根拿到 {len(small.close)} 根——大请求反而更少，说明降级逻辑没生效")
+    # 少给时必须打上 truncated 标记，不许静默
+    if len(big.close) < 2000 * 0.8:
+        assert big.truncated, (
+            f"G8 失败：只拿到 {len(big.close)}/2000 根却没标 truncated，"
+            "调用方会以为这是完整历史")
+    print(f"  G8 静默少给被识别：req2000={len(big.close)} 根 (truncated={big.truncated})"
+          f" vs req800={len(small.close)} 根  PASS")
+    checks_extra = 1
+
     k_a = fetch_kline("510300", kind="etf", limit=800, use_cache=True, max_age_hours=12)
     calls_a = k_a.net_calls
     k_b = fetch_kline("510300", kind="etf", limit=800, use_cache=True, max_age_hours=12)
@@ -324,6 +376,28 @@ def selftest() -> None:
     assert cov == 1.0, f"G7 失败：裁剪后覆盖率 {cov:.1%}，仍有缺口"
     checks += 1
     print(f"  G7 裁剪后覆盖率 100%（{len(kt.frame)} 行，无假零收益）      PASS")
+
+    checks += 1  # G8
+    # G9 坏缓存必须被识别：手工写一个只有 300 行的缓存，请求 2000 时必须无视它重抓。
+    #    ★ 这条是被真实数据逼出来的：修复了 fetch 的静默少给后重跑仍是 641 根，
+    #      因为命中了修复前写进去的坏缓存，连 truncated 都被缓存里的 False 覆盖。
+    bad_sym = txsym("512880", "etf")
+    bad_cp = _cache_path(bad_sym, 2000)
+    if bad_cp.exists():
+        bad_cp.unlink()
+    # 直接从网络取一份真数据当底子，取尾部 300 行当"坏缓存"
+    base = fetch_kline("512880", kind="etf", limit=2000, use_cache=False)
+    bad = base.frame.tail(300).reset_index(drop=True)
+    assert len(bad) == 300
+    bad.to_parquet(bad_cp, index=False)
+    got = fetch_kline("512880", kind="etf", limit=2000, use_cache=True, max_age_hours=12)
+    assert got.source != "cache", (
+        f"G9 失败：命中了只有 {len(bad)} 行的坏缓存（source={got.source}），"
+        "会把它当成完整历史")
+    assert len(got.close) > 300 * 1.5, (
+        f"G9 失败：重抓后仍只有 {len(got.close)} 根，坏缓存没被替换")
+    print(f"  G9 坏缓存被识别：注入 300 行缓存 → 重抓 {len(got.close)} 根  PASS")
+    checks += 1
 
     print(f"selftest {checks}/{checks} 通过：指数通道可用、字段顺序钉死、失败会明确报错\n")
 
