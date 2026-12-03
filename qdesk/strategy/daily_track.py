@@ -163,6 +163,14 @@ def main() -> int:
         return EXIT_LOG_FAILED
     _log(f"已登记：{r2.stdout.strip().splitlines()[-1] if r2.stdout.strip() else 'ok'}")
 
+    # ---- 核对到期预测（如果有）----
+    r4 = subprocess.run([sys.executable, "-m", "qdesk.strategy.forecast_ledger", "--verify"],
+                        capture_output=True, text=True, cwd=Path.cwd())
+    if r4.returncode == 0 and r4.stdout.strip():
+        _log("预测核对：")
+        for line in r4.stdout.strip().splitlines():
+            _log(f"  {line}")
+
     # ---- 报告 ----
     r3 = subprocess.run([sys.executable, "-m", "qdesk.strategy.track", "--report"],
                         capture_output=True, text=True, cwd=Path.cwd())
