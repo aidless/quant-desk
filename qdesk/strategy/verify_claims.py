@@ -51,10 +51,15 @@ def collect_facts() -> dict[str, float]:
             k = v.get("key")
             bt = v.get("gates", {}).get("backtest", {})
             ic = v.get("gates", {}).get("ic", {})
+            # ★ IC 与回测必须**独立**记录，不能挂在同一个 if 上。
+            #   踩过：写成 `if k and bt:`，于是只走到门 2 就死的信号（S2/S7/S8，
+            #   方向反）因为**没有 backtest 门**，连它的 IC 也没被记进去，
+            #   后面查 IC 的断言就全成了"键不存在"。门看起来在跑，实际漏了三条。
+            if k and ic and "ic_mean" in ic:
+                f[f"{k}.ic"] = float(ic["ic_mean"])
             if k and bt:
                 f[f"{k}.ann"] = float(bt.get("annual_return", 0.0))
                 f[f"{k}.sharpe"] = float(bt.get("sharpe", 0.0))
-                f[f"{k}.ic"] = float(ic.get("ic_mean", 0.0))
     md = _load("mandate.json")
     if md:
         b = md.get("bench", {}).get("sh000300", {})
@@ -159,6 +164,13 @@ def collect_facts() -> dict[str, float]:
         f["insurer.n_periods"] = float(inf.get("n_periods") or 0)
         f["insurer.n_dropped"] = float(inf.get("n_dropped_nonpositive_assets") or 0)
 
+    sv = _load("survivorship_bound.json")
+    if sv:
+        f["surv.n_total"] = float(sv.get("n_total") or 0)
+        f["surv.n_stale"] = float(sv.get("n_stale") or 0)
+        f["surv.stale_share"] = float(sv.get("stale_share") or 0.0)
+        f["surv.method_failure"] = 1.0 if sv.get("method_failure") else 0.0
+
     return f
 
 
@@ -174,7 +186,14 @@ def main(selftest: bool = False) -> int:
 
     def expect(label: str, got: float, fact_key: str, decimals: int = 4) -> None:
         nonlocal checks
+        # ★ 缺失键必须报错，不许静默跳过。
+        #   踩过：断言写好了但 collect_facts 里没有对应键，`if fact_key not in facts: return`
+        #   把它悄悄跳过去，输出仍是"全部 N 条一致"——门看起来绿，实际一条没测。
+        #   这类"门自己把自己短路"比没有门更危险。
         if fact_key not in facts:
+            checks += 1
+            fails.append(f"  {label}：产出 JSON 里没有 {fact_key}（门未生效，"
+                         f"不是通过）")
             return
         want = facts[fact_key]
         checks += 1
@@ -236,6 +255,12 @@ def main(selftest: bool = False) -> int:
     expect("corr(k,r) −0.028", -0.0282, "pf.corr_k_next", 3)
     expect("低k次日收益 0.00041", 0.000413, "pf.next_ret_low_k", 5)
     expect("全样本次日收益 0.00030", 0.000302, "pf.next_ret_all", 5)
+
+    # ---- 幸存者偏差 ----
+    expect("面板 5221 只", 5221, "surv.n_total", 0)
+    expect("中途消失 7 只", 7, "surv.n_stale", 0)
+    expect("消失占比 0.1%", 0.0013, "surv.stale_share", 4)
+    expect("方法失效标记 = 1", 1.0, "surv.method_failure", 1)
 
     # ---- 成本敏感性 ----
     expect("成本基准单边 10.0bp", 10.0, "cost.base_bp", 1)
