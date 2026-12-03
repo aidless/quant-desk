@@ -126,6 +126,22 @@ def collect_facts() -> dict[str, float]:
         f["panel.n_days"] = float(m.get("n_days", 0))
         f["panel.n_valid_first"] = float(m.get("n_valid_first", 0))
         f["panel.n_valid_last"] = float(m.get("n_valid_last", 0))
+    # ---- 成本敏感性 ----
+    cs = _load("cost_sensitivity.json")
+    if cs:
+        sc = cs.get("scenarios", {})
+        vals = list(sc.items())
+        if len(vals) >= 8:
+            f["cost.base_ann"] = float(vals[0][1].get("annual") or 0.0)
+            f["cost.base_bp"] = float(vals[0][1].get("one_way_bp") or 0.0)
+            f["cost.ideal_ann"] = float(vals[6][1].get("annual") or 0.0)
+            f["cost.zero_ann"] = float(vals[7][1].get("annual") or 0.0)
+            f["cost.real_ann"] = float(vals[5][1].get("annual") or 0.0)
+            f["cost.per_bp"] = float(cs.get("annual_per_bp") or 0.0)
+            f["cost.realistic_gain"] = float(cs.get("realistic_gain") or 0.0)
+            f["cost.drag"] = float(vals[0][1].get("cost_drag_annual") or 0.0)
+            f["cost.turnover"] = float(vals[0][1].get("turnover") or 0.0)
+
     # ---- ⑥ 险企路径 1 的证伪证据 ----
     inf = _load("insurer_flow.json")
     if inf:
@@ -220,6 +236,17 @@ def main(selftest: bool = False) -> int:
     expect("corr(k,r) −0.028", -0.0282, "pf.corr_k_next", 3)
     expect("低k次日收益 0.00041", 0.000413, "pf.next_ret_low_k", 5)
     expect("全样本次日收益 0.00030", 0.000302, "pf.next_ret_all", 5)
+
+    # ---- 成本敏感性 ----
+    expect("成本基准单边 10.0bp", 10.0, "cost.base_bp", 1)
+    expect("成本基准年化 6.9%", 0.069, "cost.base_ann", 3)
+    expect("零成本上界 7.6%", 0.076, "cost.zero_ann", 3)
+    expect("理想执行 7.3%", 0.073, "cost.ideal_ann", 3)
+    expect("现实档位 7.1%", 0.071, "cost.real_ann", 3)
+    expect("每bp值 0.072pp", 0.00072, "cost.per_bp", 5)
+    expect("现实增益 0.25pp", 0.0025, "cost.realistic_gain", 4)
+    expect("成本拖累 0.67%", 0.0067, "cost.drag", 4)
+    expect("换手 1.3%", 0.013, "cost.turnover", 3)
 
     # ---- ⑥ 险企 ----
     expect("险企 327 期", 327, "insurer.n_periods", 0)

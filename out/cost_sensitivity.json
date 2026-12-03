@@ -1,0 +1,100 @@
+{
+  "signal": "S4_turn",
+  "base_cost_bp": {
+    "commission": 2.5,
+    "slippage": 5.0,
+    "stamp": 5.0
+  },
+  "scenarios": {
+    "现设定 2.5/5.0/5.0": {
+      "commission_bp": 2.5,
+      "slippage_bp": 5.0,
+      "stamp_bp": 5.0,
+      "one_way_bp": 10.0,
+      "annual": 0.06868202542216051,
+      "sharpe": 0.5479081825442793,
+      "max_dd": -0.18848647831711163,
+      "cost_drag_annual": 0.0067,
+      "turnover": 0.0133984375
+    },
+    "佣金谈到 1.5bp": {
+      "commission_bp": 1.5,
+      "slippage_bp": 5.0,
+      "stamp_bp": 5.0,
+      "one_way_bp": 9.0,
+      "annual": 0.06940359653544248,
+      "sharpe": 0.552766488718638,
+      "max_dd": -0.1881045109956554,
+      "cost_drag_annual": 0.006,
+      "turnover": 0.0133984375
+    },
+    "佣金 1.0bp（机构档）": {
+      "commission_bp": 1.0,
+      "slippage_bp": 5.0,
+      "stamp_bp": 5.0,
+      "one_way_bp": 8.5,
+      "annual": 0.06976455172624396,
+      "sharpe": 0.5551952815236185,
+      "max_dd": -0.18791346692020672,
+      "cost_drag_annual": 0.0057,
+      "turnover": 0.0133984375
+    },
+    "限价单滑点减半 2.5bp": {
+      "commission_bp": 2.5,
+      "slippage_bp": 2.5,
+      "stamp_bp": 5.0,
+      "one_way_bp": 7.5,
+      "annual": 0.07048680154009035,
+      "sharpe": 0.5600521320713997,
+      "max_dd": -0.18753125790216385,
+      "cost_drag_annual": 0.005,
+      "turnover": 0.0133984375
+    },
+    "限价单滑点 1.0bp": {
+      "commission_bp": 2.5,
+      "slippage_bp": 1.0,
+      "stamp_bp": 5.0,
+      "one_way_bp": 6.0,
+      "annual": 0.07157102533349446,
+      "sharpe": 0.5673355267732928,
+      "max_dd": -0.18695764209410382,
+      "cost_drag_annual": 0.004,
+      "turnover": 0.0133984375
+    },
+    "佣金1.5 + 滑点2.5": {
+      "commission_bp": 1.5,
+      "slippage_bp": 2.5,
+      "stamp_bp": 5.0,
+      "one_way_bp": 6.5,
+      "annual": 0.07120950414892513,
+      "sharpe": 0.5649079832171419,
+      "max_dd": -0.1871488876776477,
+      "cost_drag_annual": 0.0044,
+      "turnover": 0.0133984375
+    },
+    "佣金1.0 + 滑点1.0（理想执行）": {
+      "commission_bp": 1.0,
+      "slippage_bp": 1.0,
+      "stamp_bp": 5.0,
+      "one_way_bp": 4.5,
+      "annual": 0.07265626880177356,
+      "sharpe": 0.5746165946428208,
+      "max_dd": -0.18638366336775825,
+      "cost_drag_annual": 0.003,
+      "turnover": 0.0133984375
+    },
+    "零成本（上界，不可实现）": {
+      "commission_bp": 0.0,
+      "slippage_bp": 0.0,
+      "stamp_bp": 0.0,
+      "one_way_bp": 0.0,
+      "annual": 0.07587903621648517,
+      "sharpe": 0.5961903480790808,
+      "max_dd": -0.18470309923999761,
+      "cost_drag_annual": 0.0,
+      "turnover": 0.0133984375
+    }
+  },
+  "annual_per_bp": 0.0007197010794324666,
+  "realistic_gain": 0.0025274787267646204
+}
