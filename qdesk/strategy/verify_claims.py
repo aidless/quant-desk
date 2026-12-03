@@ -171,6 +171,24 @@ def collect_facts() -> dict[str, float]:
         f["surv.stale_share"] = float(sv.get("stale_share") or 0.0)
         f["surv.method_failure"] = 1.0 if sv.get("method_failure") else 0.0
 
+    si = _load("survivorship_impact.json")
+    if si:
+        f["si.pool_old"] = float((si.get("pool_ew_old") or {}).get("annual") or 0.0)
+        f["si.pool_new"] = float((si.get("pool_ew_new") or {}).get("annual") or 0.0)
+        f["si.delta_pp"] = float(si.get("delta_annual_pp") or 0.0)
+        s4 = si.get("S4_turn") or {}
+        f["si.s4_old"] = float((s4.get("old") or {}).get("annual") or 0.0)
+        f["si.s4_new"] = float((s4.get("new") or {}).get("annual") or 0.0)
+        f["si.s4_delta_pp"] = float(s4.get("delta_annual_pp") or 0.0)
+        f["si.n_in_pool"] = float(si.get("n_delisted_in_pool") or 0)
+        f["si.turnover_nonnull"] = float(si.get("delisted_turnover_nonnull_cells") or 0)
+    dm = Path("cache/panel_delisted_meta.json")
+    if dm.exists():
+        m = json.loads(dm.read_text())
+        f["dm.n_codes"] = float(m.get("n_codes") or 0)
+        f["dm.n_added"] = float(m.get("n_codes_delisted_added") or 0)
+        f["dm.n_rows_added"] = float(m.get("n_rows_delisted") or 0)
+
     return f
 
 
@@ -255,6 +273,19 @@ def main(selftest: bool = False) -> int:
     expect("corr(k,r) −0.028", -0.0282, "pf.corr_k_next", 3)
     expect("低k次日收益 0.00041", 0.000413, "pf.next_ret_low_k", 5)
     expect("全样本次日收益 0.00030", 0.000302, "pf.next_ret_all", 5)
+
+    # ---- 退市并入 ----
+    expect("含退市面板 5462 只", 5462, "dm.n_codes", 0)
+    expect("新增退市 241 只", 241, "dm.n_added", 0)
+    expect("新增 261979 行", 261979, "dm.n_rows_added", 0)
+    expect("池内等权原 4.52%", 0.0452, "si.pool_old", 4)
+    expect("池内等权含退市 3.37%", 0.0337, "si.pool_new", 4)
+    expect("基准降 1.15pp", -1.15, "si.delta_pp", 2)
+    expect("S4 原 6.87%", 0.0687, "si.s4_old", 4)
+    expect("S4 含退市 6.32%", 0.0632, "si.s4_new", 4)
+    expect("S4 降 0.55pp", 0.5515, "si.s4_delta_pp", 4)
+    expect("239 只退市票进池", 239, "si.n_in_pool", 0)
+    expect("退市票 turnover 零非空", 0, "si.turnover_nonnull", 0)
 
     # ---- 幸存者偏差 ----
     expect("面板 5221 只", 5221, "surv.n_total", 0)

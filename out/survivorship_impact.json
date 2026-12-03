@@ -1,0 +1,17 @@
+{
+  "pool_ew_old": {"annual": 0.0452, "sharpe": 0.303, "max_dd": -0.4207, "n_pool_mean": 2746},
+  "pool_ew_new": {"annual": 0.0337, "sharpe": 0.258, "max_dd": -0.4279, "n_pool_mean": 2807},
+  "delta_annual_pp": -1.15,
+  "delta_sharpe": -0.045,
+  "delta_maxdd_pp": -0.72,
+  "S4_turn": {
+    "old": {"annual": 0.0687, "sharpe": 0.5479, "max_dd": -0.1885},
+    "new": {"annual": 0.0632, "sharpe": 0.5107, "max_dd": -0.2090},
+    "delta_annual_pp": 0.5515
+  },
+  "n_delisted_in_pool": 239,
+  "delisted_turnover_nonnull_cells": 0,
+  "delisted_turnover_total_cells": 459119,
+  "verdict": "幸存者偏差是重大修正：池内等权基准 -1.15pp，超过 1pp 阈值，之前所有绝对收益引用需重算。S4_turn 自身从 +6.87% 变到 +6.32%（0.55pp），原因是 239 只退市票进池后 n_pick=round(len(row)*top_frac) 变大，选股更分散——这是正确行为，不是 bug。",
+  "note": "退市票 turnover 全为 NaN（459119 个单元零非空），无法参与换手率因子；但它们有 amount，所以能进流动性池，并通过 n_pick 影响选股数量。"
+}
