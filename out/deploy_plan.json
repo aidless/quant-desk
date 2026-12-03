@@ -1,0 +1,99 @@
+{
+  "as_of": "2026-12-03",
+  "inputs": {
+    "cash_total": 1000000.0,
+    "held_value": 0.0,
+    "target_vol": 0.12,
+    "n_tranches": 4,
+    "interval_days": 5
+  },
+  "state": {
+    "bench_close": 4057.25,
+    "vol20_annualized": 0.19009674369806928,
+    "vol_pct_rank": 0.7046945986875316,
+    "vol_median": 0.1579042853389991
+  },
+  "sizing": {
+    "target_position_pct": 0.6312575253292925,
+    "formula": "min(max(target_vol / vol20, 0.20), 1.00)",
+    "target_stock_value": 631257.53,
+    "already_held": 0.0,
+    "to_buy": 631257.53,
+    "cash_to_keep": 368742.47,
+    "cash_free": 1000000.0,
+    "binding": "正常"
+  },
+  "schedule": [
+    {
+      "tranche": 1,
+      "date": "2026-12-04",
+      "amount": 157814.38,
+      "cumulative": 157814.38,
+      "position_after_pct": 0.1578
+    },
+    {
+      "tranche": 2,
+      "date": "2026-12-11",
+      "amount": 157814.38,
+      "cumulative": 315628.76,
+      "position_after_pct": 0.3156
+    },
+    {
+      "tranche": 3,
+      "date": "2026-12-18",
+      "amount": 157814.38,
+      "cumulative": 473443.14,
+      "position_after_pct": 0.4734
+    },
+    {
+      "tranche": 4,
+      "date": "2026-12-25",
+      "amount": 157814.39,
+      "cumulative": 631257.53,
+      "position_after_pct": 0.6313
+    }
+  ],
+  "risk": {
+    "h20": {
+      "q10": {
+        "ret": -0.055398257626715075,
+        "loss_on_position": -0.03497056701699476,
+        "mean": 0.00332853067927582
+      },
+      "q5": {
+        "ret": -0.07219075106993955,
+        "loss_on_position": -0.045570954872073015,
+        "mean": 0.00332853067927582
+      },
+      "q1": {
+        "ret": -0.10325552579210981,
+        "loss_on_position": -0.06518082768810217,
+        "mean": 0.00332853067927582
+      }
+    },
+    "h60": {
+      "q10": {
+        "ret": -0.0955417139814024,
+        "loss_on_position": -0.06031142593361914,
+        "mean": 0.012238093514141126
+      },
+      "q5": {
+        "ret": -0.12251252945931651,
+        "loss_on_position": -0.07733695616832018,
+        "mean": 0.012238093514141126
+      },
+      "q1": {
+        "ret": -0.1524462970730616,
+        "loss_on_position": -0.09623287223595502,
+        "mean": 0.012238093514141126
+      }
+    },
+    "note": "loss_on_position 指「在目标仓位下，买完就遇到历史 P10/P5/P1 的h 日收益」时的账户亏损比例（相对总资金）。"
+  },
+  "rebalance": {
+    "frequency": "每月第一个交易日检查",
+    "trigger": "目标仓位与实际仓位偏离 > 10pp 才动",
+    "why_buffer": "缓冲带是为了避免频繁交易。没有缓冲带时，波动率的日常抖动会导致每月都调仓，交易成本吃掉全部收益。",
+    "rule": "偏离超阈值 → 按新 vol 重算目标仓位，分 2 批调整"
+  }
+}
