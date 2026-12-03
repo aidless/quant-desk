@@ -84,6 +84,41 @@ def collect_facts() -> dict[str, float]:
             if k.startswith(("A_", "B_", "C_", "D_", "E_")):
                 f[f"pool.{k}.ann"] = float(v.get("ann", 0.0))
                 f[f"pool.{k}.n"] = float(v.get("mean_n", 0.0))
+    pl = _load("portfolio_live.json")
+    if pl:
+        for tag, v in pl.get("variants", {}).items():
+            f[f"pf.{tag}.annual"] = float(v.get("annual") or 0.0)
+            f[f"pf.{tag}.sharpe"] = float(v.get("sharpe") or 0.0)
+            f[f"pf.{tag}.vol"] = float(v.get("vol") or 0.0)
+            f[f"pf.{tag}.calmar"] = float(v.get("calmar") or 0.0)
+        mech = pl.get("voltarget_mechanism", {})
+        if mech:
+            f["pf.k_mean"] = float(mech.get("k_mean", 0.0))
+            f["pf.corr_k_next"] = float(mech.get("corr_k_next_ret", 0.0))
+            f["pf.next_ret_low_k"] = float(mech.get("next_ret_when_low_k", 0.0))
+            f["pf.next_ret_all"] = float(mech.get("next_ret_all", 0.0))
+    # 两融
+    mg = Path("cache/margin/meta.json")
+    if mg.exists():
+        m = json.loads(mg.read_text())
+        f["margin.n_days"] = float(m.get("n_days", 0))
+        lat = m.get("latest") or {}
+        f["margin.rzye"] = float(lat.get("rzye_yi") or 0.0)
+        f["margin.rqye"] = float(lat.get("rqye_yi") or 0.0)
+        f["margin.rzrqye"] = float(lat.get("rzrqye_yi") or 0.0)
+        f["margin.rz_share"] = float(lat.get("rz_share_pct") or 0.0)
+        f["margin.n_identity_bad"] = float(m.get("n_identity_bad") or 0)
+    # ETF 份额
+    et = Path("cache/etf/raw.json")
+    if et.exists():
+        e = json.loads(et.read_text())
+        f["etf.n_codes"] = float(e.get("n_codes", 0))
+        f["etf.n_failed"] = float(len(e.get("failed") or []))
+    ef = Path("cache/etf/shares.parquet")
+    if ef.exists():
+        import pandas as _pd
+        d = _pd.read_parquet(ef)
+        f["etf.n_periods"] = float(d["date"].nunique())
     pm = Path("cache/panel_meta.json")
     if pm.exists():
         m = json.loads(pm.read_text())
@@ -152,6 +187,35 @@ def main(selftest: bool = False) -> int:
     expect("全池 12.8%", 0.128, "pool.E_all.ann", 3)
     expect("前300 日均 294 只", 294, "pool.A_top300_turnover.n", 0)
     expect("≥5000万 日均 2746 只", 2746, "pool.B_liquid_5000w.n", 0)
+
+    # ---- 组合层（全为净损害）----
+    expect("组合 A 年化 10.8%", 0.108, "pf.A_S4_raw.annual", 3)
+    expect("组合 A 夏普 0.75", 0.75, "pf.A_S4_raw.sharpe", 2)
+    expect("组合 A Calmar 0.52", 0.52, "pf.A_S4_raw.calmar", 2)
+    expect("组合 B 年化 7.9%", 0.079, "pf.B_S4_voltarget.annual", 3)
+    expect("组合 B 波动 17.3%", 0.173, "pf.B_S4_voltarget.vol", 3)
+    expect("组合 B 夏普 0.46", 0.46, "pf.B_S4_voltarget.sharpe", 2)
+    expect("组合 C 夏普 0.30", 0.30, "pf.C_S4_vt_brake.sharpe", 2)
+    expect("组合 D 夏普 0.67", 0.67, "pf.D_riskparity3.sharpe", 2)
+    expect("组合 E 年化 0.8%", 0.008, "pf.E_rp3_vt_brake.annual", 3)
+    expect("组合 E 夏普 0.06", 0.06, "pf.E_rp3_vt_brake.sharpe", 2)
+    expect("k 均值 1.314", 1.314, "pf.k_mean", 3)
+    expect("corr(k,r) −0.049", -0.049, "pf.corr_k_next", 3)
+    expect("低k次日收益 0.00082", 0.00082, "pf.next_ret_low_k", 5)
+    expect("全样本次日收益 0.00045", 0.00045, "pf.next_ret_all", 5)
+
+    # ---- 两融 ----
+    expect("两融 4050 交易日", 4050, "margin.n_days", 0)
+    expect("融资余额 22022.8 亿", 22022.8, "margin.rzye", 1)
+    expect("融券余额 305.88 亿", 305.88, "margin.rqye", 2)
+    expect("两融余额 22328.6 亿", 22328.6, "margin.rzrqye", 1)
+    expect("融资占流通市值 2.453%", 2.453, "margin.rz_share", 3)
+    expect("两融恒等式 0 日不成立", 0, "margin.n_identity_bad", 0)
+
+    # ---- ETF 份额 ----
+    expect("ETF 16 只全成功", 16, "etf.n_codes", 0)
+    expect("ETF 0 只失败", 0, "etf.n_failed", 0)
+    expect("ETF 192 期", 192, "etf.n_periods", 0)
 
     # ---- 面板 ----
     expect("面板 5221 只", 5221, "panel.n_codes", 0)

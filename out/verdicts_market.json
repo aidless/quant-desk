@@ -1,0 +1,373 @@
+{
+  "n_signals": 8,
+  "n_trials_total": 63,
+  "sr_variance_assumed": 0.25,
+  "panel": {
+    "codes": 5221,
+    "dates": 1920,
+    "start": "2019-01-02",
+    "end": "2026-12-02",
+    "rows": 8623441
+  },
+  "verdicts": [
+    {
+      "key": "S1_rev5",
+      "cn_name": "5日反转",
+      "family": "S1",
+      "gates": {
+        "leak": {
+          "passed": true,
+          "worst": 0.0,
+          "at": "2019-01-02 00:00:00"
+        },
+        "ic": {
+          "passed": false,
+          "ic_mean": 0.03522,
+          "icir": 0.2466,
+          "ic_t": 6.746833121647121,
+          "naive_t": 10.775,
+          "monotonic_p": 0.1293570441728954,
+          "quantile_means": {
+            "Q1": 0.00016186043400524006,
+            "Q2": 0.0035334326193327977,
+            "Q3": 0.0038820094263937515,
+            "Q4": 0.003887323474937922,
+            "Q5": 0.002696284110838123
+          },
+          "detail": "命中 falsifier：分层单调性 p > 0.10"
+        }
+      },
+      "verdict": "DEAD",
+      "reason": "命中 falsifier：分层单调性 p > 0.10",
+      "ic_mean": 0.03522,
+      "icir": 0.2466,
+      "ic_t": 6.746833121647121,
+      "monotonic_p": 0.1293570441728954,
+      "ann": NaN,
+      "sharpe": NaN,
+      "max_dd": NaN,
+      "dsr": NaN,
+      "turnover": NaN
+    },
+    {
+      "key": "S2_mom20",
+      "cn_name": "20日动量",
+      "family": "S2",
+      "gates": {
+        "leak": {
+          "passed": true,
+          "worst": 0.0,
+          "at": "2019-01-02 00:00:00"
+        },
+        "ic": {
+          "passed": false,
+          "ic_mean": -0.07084,
+          "icir": -0.4903,
+          "ic_t": -6.629773068812564,
+          "naive_t": -21.261,
+          "monotonic_p": 0.9853889858197697,
+          "quantile_means": {
+            "Q1": 0.012967477205084692,
+            "Q2": 0.013969332198343338,
+            "Q3": 0.013412056462678224,
+            "Q4": 0.011064354016413019,
+            "Q5": 0.0007839179657722482
+          },
+          "direction_mismatch": true
+        }
+      },
+      "verdict": "DEAD",
+      "reason": "方向与预注册相反：IC -0.0708（预注册 +1）；分层 Q1→Q5 = [0.013, 0.014, 0.0134, 0.0111, 0.0008]",
+      "ic_mean": -0.07084,
+      "icir": -0.4903,
+      "ic_t": -6.629773068812564,
+      "monotonic_p": 0.9853889858197697,
+      "ann": NaN,
+      "sharpe": NaN,
+      "max_dd": NaN,
+      "dsr": NaN,
+      "turnover": NaN
+    },
+    {
+      "key": "S3_lowvol",
+      "cn_name": "低波动",
+      "family": "S3",
+      "gates": {
+        "leak": {
+          "passed": true,
+          "worst": 0.0,
+          "at": "2019-01-02 00:00:00"
+        },
+        "ic": {
+          "passed": true,
+          "ic_mean": 0.09854,
+          "icir": 0.4794,
+          "ic_t": 5.851705384288131,
+          "naive_t": 20.696,
+          "monotonic_p": 0.018981904836711916,
+          "quantile_means": {
+            "Q1": 6.983638866009676e-05,
+            "Q2": 0.009133474774588599,
+            "Q3": 0.011864621853264895,
+            "Q4": 0.012540857340350884,
+            "Q5": 0.010705090741831097
+          }
+        },
+        "backtest": {
+          "passed": false,
+          "benchmark_kind": "external",
+          "annual_return": 0.0039,
+          "benchmark_annual": 0.0424697156644267,
+          "excess": -0.0385697156644267,
+          "sharpe": 0.098,
+          "max_drawdown": -0.2723
+        }
+      },
+      "verdict": "DEAD",
+      "reason": "净收益 0.4% 不及外部基准 4.2%（超额 -3.9%）",
+      "ic_mean": 0.09854,
+      "icir": 0.4794,
+      "ic_t": 5.851705384288131,
+      "monotonic_p": 0.018981904836711916,
+      "ann": 0.0039,
+      "sharpe": 0.098,
+      "max_dd": -0.2723,
+      "dsr": NaN,
+      "turnover": 0.06552440189698776
+    },
+    {
+      "key": "S4_turn",
+      "cn_name": "换手率(负)",
+      "family": "S4",
+      "gates": {
+        "leak": {
+          "passed": true,
+          "worst": 0.0,
+          "at": "2019-01-02 00:00:00"
+        },
+        "ic": {
+          "passed": true,
+          "ic_mean": 0.09306,
+          "icir": 0.546,
+          "ic_t": 6.771816849903675,
+          "naive_t": 23.732,
+          "monotonic_p": 0.016246414116163788,
+          "quantile_means": {
+            "Q1": 0.0003246377993455647,
+            "Q2": 0.011644543739762796,
+            "Q3": 0.014409940245441635,
+            "Q4": 0.015121278756003467,
+            "Q5": 0.0136288732642988
+          }
+        },
+        "backtest": {
+          "passed": true,
+          "benchmark_kind": "external",
+          "annual_return": 0.062,
+          "benchmark_annual": 0.0424697156644267,
+          "excess": 0.0195302843355733,
+          "sharpe": 0.492,
+          "max_drawdown": -0.2215
+        },
+        "multiplicity": {
+          "dsr": 0.0295761108099738,
+          "sr_annual": 0.49206993761568085,
+          "sr0_annual": 1.1817687569832256,
+          "naive_p": 0.9109027396070922,
+          "t_stat": 1.3582420669452886,
+          "n_trials": 63,
+          "skew": -0.4824133578142985,
+          "kurt": 10.503007547847133,
+          "n_obs": 1920
+        }
+      },
+      "verdict": "WEAK",
+      "reason": "DSR 0.030 < 0.95：扣掉 63 次试验的选择偏差后不显著",
+      "ic_mean": 0.09306,
+      "icir": 0.546,
+      "ic_t": 6.771816849903675,
+      "monotonic_p": 0.016246414116163788,
+      "ann": 0.062,
+      "sharpe": 0.492,
+      "max_dd": -0.2215,
+      "dsr": 0.0295761108099738,
+      "turnover": 0.06913242541231143
+    },
+    {
+      "key": "S5_amihud",
+      "cn_name": "非流动性",
+      "family": "S5",
+      "gates": {
+        "leak": {
+          "passed": true,
+          "worst": 0.0,
+          "at": "2019-01-02 00:00:00"
+        },
+        "ic": {
+          "passed": true,
+          "ic_mean": 0.07523,
+          "icir": 0.4957,
+          "ic_t": 6.078014105608891,
+          "naive_t": 21.538,
+          "monotonic_p": 0.0,
+          "quantile_means": {
+            "Q1": 0.00326828314230525,
+            "Q2": 0.0058529003156215205,
+            "Q3": 0.009861401236492168,
+            "Q4": 0.014907852464928765,
+            "Q5": 0.021047226153734746
+          }
+        },
+        "backtest": {
+          "passed": false,
+          "benchmark_kind": "external",
+          "annual_return": -0.095,
+          "benchmark_annual": 0.0424697156644267,
+          "excess": -0.1374697156644267,
+          "sharpe": -0.194,
+          "max_drawdown": -0.7578
+        }
+      },
+      "verdict": "DEAD",
+      "reason": "净收益 -9.5% 不及外部基准 4.2%（超额 -13.7%）",
+      "ic_mean": 0.07523,
+      "icir": 0.4957,
+      "ic_t": 6.078014105608891,
+      "monotonic_p": 0.0,
+      "ann": -0.095,
+      "sharpe": -0.194,
+      "max_dd": -0.7578,
+      "dsr": NaN,
+      "turnover": 0.25522279323527436
+    },
+    {
+      "key": "S6_pvdiv",
+      "cn_name": "量价背离",
+      "family": "S6",
+      "gates": {
+        "leak": {
+          "passed": true,
+          "worst": 0.0,
+          "at": "2019-01-02 00:00:00"
+        },
+        "ic": {
+          "passed": true,
+          "ic_mean": 0.07192,
+          "icir": 0.7646,
+          "ic_t": 9.478954507516981,
+          "naive_t": 33.233,
+          "monotonic_p": 7.010949820696055e-09,
+          "quantile_means": {
+            "Q1": 0.002705193176816921,
+            "Q2": 0.009494228371912251,
+            "Q3": 0.012224608728824577,
+            "Q4": 0.014457565611917701,
+            "Q5": 0.016185646440613544
+          }
+        },
+        "backtest": {
+          "passed": false,
+          "benchmark_kind": "external",
+          "annual_return": -0.0824,
+          "benchmark_annual": 0.0424697156644267,
+          "excess": -0.1248697156644267,
+          "sharpe": -0.234,
+          "max_drawdown": -0.6751
+        }
+      },
+      "verdict": "DEAD",
+      "reason": "净收益 -8.2% 不及外部基准 4.2%（超额 -12.5%）",
+      "ic_mean": 0.07192,
+      "icir": 0.7646,
+      "ic_t": 9.478954507516981,
+      "monotonic_p": 7.010949820696055e-09,
+      "ann": -0.0824,
+      "sharpe": -0.234,
+      "max_dd": -0.6751,
+      "dsr": NaN,
+      "turnover": 0.10757192895742085
+    },
+    {
+      "key": "S7_gap",
+      "cn_name": "向下跳空回补",
+      "family": "S7",
+      "gates": {
+        "leak": {
+          "passed": true,
+          "worst": 0.0,
+          "at": "2019-01-02 00:00:00"
+        },
+        "ic": {
+          "passed": false,
+          "ic_mean": -0.01206,
+          "icir": -0.1624,
+          "ic_t": -7.119076081237526,
+          "naive_t": -7.076,
+          "monotonic_p": 0.8190039349924279,
+          "quantile_means": {
+            "Q1": 0.0050285229939614744,
+            "Q2": 0.006605750614013762,
+            "Q3": 0.006673134782344095,
+            "Q4": 0.006575507984225401,
+            "Q5": 0.002219528327191203
+          },
+          "direction_mismatch": true
+        }
+      },
+      "verdict": "DEAD",
+      "reason": "方向与预注册相反：IC -0.0121（预注册 +1）；分层 Q1→Q5 = [0.005, 0.0066, 0.0067, 0.0066, 0.0022]",
+      "ic_mean": -0.01206,
+      "icir": -0.1624,
+      "ic_t": -7.119076081237526,
+      "monotonic_p": 0.8190039349924279,
+      "ann": NaN,
+      "sharpe": NaN,
+      "max_dd": NaN,
+      "dsr": NaN,
+      "turnover": NaN
+    },
+    {
+      "key": "S8_tail",
+      "cn_name": "尾部风险(负)",
+      "family": "S8",
+      "gates": {
+        "leak": {
+          "passed": true,
+          "worst": 0.0,
+          "at": "2019-01-02 00:00:00"
+        },
+        "ic": {
+          "passed": false,
+          "ic_mean": -0.06042,
+          "icir": -0.3552,
+          "ic_t": -4.4252631394199256,
+          "naive_t": -15.333,
+          "monotonic_p": 0.993997578121048,
+          "quantile_means": {
+            "Q1": 0.010126139856113488,
+            "Q2": 0.011190597507616576,
+            "Q3": 0.010645050816890819,
+            "Q4": 0.008227437871681608,
+            "Q5": 0.00412076968473233
+          },
+          "direction_mismatch": true
+        }
+      },
+      "verdict": "DEAD",
+      "reason": "方向与预注册相反：IC -0.0604（预注册 +1）；分层 Q1→Q5 = [0.0101, 0.0112, 0.0106, 0.0082, 0.0041]",
+      "ic_mean": -0.06042,
+      "icir": -0.3552,
+      "ic_t": -4.4252631394199256,
+      "monotonic_p": 0.993997578121048,
+      "ann": NaN,
+      "sharpe": NaN,
+      "max_dd": NaN,
+      "dsr": NaN,
+      "turnover": NaN
+    }
+  ],
+  "summary": {
+    "DEAD": 7,
+    "WEAK": 1
+  }
+}

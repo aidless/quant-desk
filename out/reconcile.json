@@ -1,0 +1,28 @@
+{
+  "expr": "-(close / delay(close, 5) - 1)",
+  "engine": {
+    "gross": -0.2442,
+    "net": -0.3468,
+    "turnover": 0.1835076595962716,
+    "max_dd": -0.971
+  },
+  "diag": {
+    "gross": -0.018252270629280254,
+    "net": -0.14780808292196723,
+    "turnover": 0.3202322639335226
+  },
+  "select_overlap": {
+    "mean_engine": 56.525333333333336,
+    "mean_diag": 56.525333333333336,
+    "mean_common": 56.525333333333336
+  },
+  "weight_sum_engine": {
+    "min": 0.0,
+    "max": 1.0
+  },
+  "weight_sum_diag": {
+    "min": 0.0,
+    "max": 1.0
+  },
+  "daily_max_diff": 0.03440523588739089
+}

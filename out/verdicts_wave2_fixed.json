@@ -1,0 +1,502 @@
+{
+  "n_signals": 11,
+  "n_trials_total": 93,
+  "sr_variance_assumed": 0.25,
+  "panel": {
+    "codes": 5221,
+    "dates": 1920,
+    "start": "2019-01-02",
+    "end": "2026-12-02",
+    "rows": 8623441
+  },
+  "verdicts": [
+    {
+      "key": "S1_rev5",
+      "cn_name": "5日反转",
+      "family": "S1",
+      "gates": {
+        "leak": {
+          "passed": true,
+          "worst": 0.0,
+          "at": "2019-01-02 00:00:00"
+        },
+        "ic": {
+          "passed": true,
+          "ic_mean": 0.02918,
+          "icir": 0.1589,
+          "ic_t": 4.351471854521538,
+          "naive_t": 6.873,
+          "monotonic_p": 0.009304590336633223,
+          "quantile_means": {
+            "Q1": -0.002874960939102808,
+            "Q2": -4.128079306421873e-06,
+            "Q3": 0.0008425903181493887,
+            "Q4": 0.0007179566335372356,
+            "Q5": 0.0008099737153058909
+          }
+        },
+        "backtest": {
+          "passed": false,
+          "benchmark_kind": "external",
+          "annual_return": -0.3468,
+          "benchmark_annual": 0.0424697156644267,
+          "excess": -0.3892697156644267,
+          "sharpe": -1.145,
+          "max_drawdown": -0.971
+        }
+      },
+      "verdict": "DEAD",
+      "reason": "净收益 -34.7% 不及外部基准 4.2%（超额 -38.9%）",
+      "ic_mean": 0.02918,
+      "icir": 0.1589,
+      "ic_t": 4.351471854521538,
+      "monotonic_p": 0.009304590336633223,
+      "ann": -0.3468,
+      "sharpe": -1.145,
+      "max_dd": -0.971,
+      "dsr": NaN,
+      "turnover": 0.1835076595962716
+    },
+    {
+      "key": "S2_mom20",
+      "cn_name": "20日动量",
+      "family": "S2",
+      "gates": {
+        "leak": {
+          "passed": true,
+          "worst": 0.0,
+          "at": "2019-01-02 00:00:00"
+        },
+        "ic": {
+          "passed": false,
+          "ic_mean": -0.04474,
+          "icir": -0.2144,
+          "ic_t": -2.862626076262446,
+          "naive_t": -9.198,
+          "monotonic_p": 0.9932403828996181,
+          "quantile_means": {
+            "Q1": 0.004910457204337022,
+            "Q2": 0.006366577227272939,
+            "Q3": 0.005293878159569515,
+            "Q4": 0.003156922766164423,
+            "Q5": -0.0013565013535720653
+          },
+          "direction_mismatch": true
+        }
+      },
+      "verdict": "DEAD",
+      "reason": "方向与预注册相反：IC -0.0447（预注册 +1）；分层 Q1→Q5 = [0.0049, 0.0064, 0.0053, 0.0032, -0.0014]",
+      "ic_mean": -0.04474,
+      "icir": -0.2144,
+      "ic_t": -2.862626076262446,
+      "monotonic_p": 0.9932403828996181,
+      "ann": NaN,
+      "sharpe": NaN,
+      "max_dd": NaN,
+      "dsr": NaN,
+      "turnover": NaN
+    },
+    {
+      "key": "S3_lowvol",
+      "cn_name": "低波动",
+      "family": "S3",
+      "gates": {
+        "leak": {
+          "passed": true,
+          "worst": 0.0,
+          "at": "2019-01-02 00:00:00"
+        },
+        "ic": {
+          "passed": true,
+          "ic_mean": 0.09104,
+          "icir": 0.3189,
+          "ic_t": 3.8118810039439026,
+          "naive_t": 13.621,
+          "monotonic_p": 0.25433033345389,
+          "quantile_means": {
+            "Q1": -0.0021885446180430787,
+            "Q2": 0.008957147608541337,
+            "Q3": 0.010040439561217668,
+            "Q4": 0.006643512423762068,
+            "Q5": 0.00443611775413437
+          }
+        },
+        "backtest": {
+          "passed": false,
+          "benchmark_kind": "external",
+          "annual_return": -0.0527,
+          "benchmark_annual": 0.0424697156644267,
+          "excess": -0.0951697156644267,
+          "sharpe": -0.24,
+          "max_drawdown": -0.4787
+        }
+      },
+      "verdict": "DEAD",
+      "reason": "净收益 -5.3% 不及外部基准 4.2%（超额 -9.5%）",
+      "ic_mean": 0.09104,
+      "icir": 0.3189,
+      "ic_t": 3.8118810039439026,
+      "monotonic_p": 0.25433033345389,
+      "ann": -0.0527,
+      "sharpe": -0.24,
+      "max_dd": -0.4787,
+      "dsr": NaN,
+      "turnover": 0.022380068142508196
+    },
+    {
+      "key": "S4_turn",
+      "cn_name": "换手率(负)",
+      "family": "S4",
+      "gates": {
+        "leak": {
+          "passed": true,
+          "worst": 0.0,
+          "at": "2019-01-02 00:00:00"
+        },
+        "ic": {
+          "passed": true,
+          "ic_mean": 0.11723,
+          "icir": 0.4623,
+          "ic_t": 5.634767262041574,
+          "naive_t": 19.885,
+          "monotonic_p": 0.06966414725936287,
+          "quantile_means": {
+            "Q1": -0.011105261499137174,
+            "Q2": 0.009184949364460057,
+            "Q3": 0.005099538326362075,
+            "Q4": 0.0074743160290697205,
+            "Q5": 0.0067599564837883905
+          }
+        },
+        "backtest": {
+          "passed": false,
+          "benchmark_kind": "external",
+          "annual_return": -0.0493,
+          "benchmark_annual": 0.0424697156644267,
+          "excess": -0.0917697156644267,
+          "sharpe": -0.192,
+          "max_drawdown": -0.5149
+        }
+      },
+      "verdict": "DEAD",
+      "reason": "净收益 -4.9% 不及外部基准 4.2%（超额 -9.2%）",
+      "ic_mean": 0.11723,
+      "icir": 0.4623,
+      "ic_t": 5.634767262041574,
+      "monotonic_p": 0.06966414725936287,
+      "ann": -0.0493,
+      "sharpe": -0.192,
+      "max_dd": -0.5149,
+      "dsr": NaN,
+      "turnover": 0.023259132149700653
+    },
+    {
+      "key": "S5_amihud",
+      "cn_name": "非流动性",
+      "family": "S5",
+      "gates": {
+        "leak": {
+          "passed": true,
+          "worst": 0.0,
+          "at": "2019-01-02 00:00:00"
+        },
+        "ic": {
+          "passed": false,
+          "ic_mean": -0.02483,
+          "icir": -0.1294,
+          "ic_t": -1.567377593032542,
+          "naive_t": -5.564,
+          "monotonic_p": 0.02686067265814751,
+          "quantile_means": {
+            "Q1": 0.001837276955105448,
+            "Q2": 0.0007986829245343405,
+            "Q3": -0.00015797292367087198,
+            "Q4": 0.0034729264649503233,
+            "Q5": 0.011244842120349874
+          },
+          "direction_mismatch": true
+        }
+      },
+      "verdict": "DEAD",
+      "reason": "方向与预注册相反：IC -0.0248（预注册 +1）；分层 Q1→Q5 = [0.0018, 0.0008, -0.0002, 0.0035, 0.0112]",
+      "ic_mean": -0.02483,
+      "icir": -0.1294,
+      "ic_t": -1.567377593032542,
+      "monotonic_p": 0.02686067265814751,
+      "ann": NaN,
+      "sharpe": NaN,
+      "max_dd": NaN,
+      "dsr": NaN,
+      "turnover": NaN
+    },
+    {
+      "key": "S6_pvdiv",
+      "cn_name": "量价背离",
+      "family": "S6",
+      "gates": {
+        "leak": {
+          "passed": true,
+          "worst": 0.0,
+          "at": "2019-01-02 00:00:00"
+        },
+        "ic": {
+          "passed": true,
+          "ic_mean": 0.06463,
+          "icir": 0.4011,
+          "ic_t": 5.0146344612673674,
+          "naive_t": 17.252,
+          "monotonic_p": 0.0,
+          "quantile_means": {
+            "Q1": -0.0028125562952852554,
+            "Q2": 0.0009711942695677155,
+            "Q3": 0.004263125696188581,
+            "Q4": 0.006606723656284959,
+            "Q5": 0.008233196298372823
+          }
+        },
+        "backtest": {
+          "passed": false,
+          "benchmark_kind": "external",
+          "annual_return": -0.1753,
+          "benchmark_annual": 0.0424697156644267,
+          "excess": -0.2177697156644267,
+          "sharpe": -0.611,
+          "max_drawdown": -0.835
+        }
+      },
+      "verdict": "DEAD",
+      "reason": "净收益 -17.5% 不及外部基准 4.2%（超额 -21.8%）",
+      "ic_mean": 0.06463,
+      "icir": 0.4011,
+      "ic_t": 5.0146344612673674,
+      "monotonic_p": 0.0,
+      "ann": -0.1753,
+      "sharpe": -0.611,
+      "max_dd": -0.835,
+      "dsr": NaN,
+      "turnover": 0.05248964009294922
+    },
+    {
+      "key": "S7_gap",
+      "cn_name": "向下跳空回补",
+      "family": "S7",
+      "gates": {
+        "leak": {
+          "passed": true,
+          "worst": 0.0,
+          "at": "2019-01-02 00:00:00"
+        },
+        "ic": {
+          "passed": false,
+          "ic_mean": -0.00604,
+          "icir": -0.041,
+          "ic_t": -1.7042309988008388,
+          "naive_t": -1.768,
+          "monotonic_p": 0.6862245979712017,
+          "quantile_means": {
+            "Q1": -0.0006298077535279745,
+            "Q2": 0.0012660302817201973,
+            "Q3": 0.001684970535881421,
+            "Q4": 0.0012291726433709626,
+            "Q5": -0.0019289927002215297
+          },
+          "direction_mismatch": true
+        }
+      },
+      "verdict": "DEAD",
+      "reason": "方向与预注册相反：IC -0.0060（预注册 +1）；分层 Q1→Q5 = [-0.0006, 0.0013, 0.0017, 0.0012, -0.0019]",
+      "ic_mean": -0.00604,
+      "icir": -0.041,
+      "ic_t": -1.7042309988008388,
+      "monotonic_p": 0.6862245979712017,
+      "ann": NaN,
+      "sharpe": NaN,
+      "max_dd": NaN,
+      "dsr": NaN,
+      "turnover": NaN
+    },
+    {
+      "key": "S8_tail",
+      "cn_name": "尾部风险(负)",
+      "family": "S8",
+      "gates": {
+        "leak": {
+          "passed": true,
+          "worst": 0.0,
+          "at": "2019-01-02 00:00:00"
+        },
+        "ic": {
+          "passed": false,
+          "ic_mean": -0.06426,
+          "icir": -0.2694,
+          "ic_t": -3.2493416744781065,
+          "naive_t": -11.509,
+          "monotonic_p": 0.9125749141046993,
+          "quantile_means": {
+            "Q1": 0.004917743413014754,
+            "Q2": 0.009859424006314996,
+            "Q3": 0.006823965000108488,
+            "Q4": 0.004853040682328782,
+            "Q5": 0.0013612536103880786
+          },
+          "direction_mismatch": true
+        }
+      },
+      "verdict": "DEAD",
+      "reason": "方向与预注册相反：IC -0.0643（预注册 +1）；分层 Q1→Q5 = [0.0049, 0.0099, 0.0068, 0.0049, 0.0014]",
+      "ic_mean": -0.06426,
+      "icir": -0.2694,
+      "ic_t": -3.2493416744781065,
+      "monotonic_p": 0.9125749141046993,
+      "ann": NaN,
+      "sharpe": NaN,
+      "max_dd": NaN,
+      "dsr": NaN,
+      "turnover": NaN
+    },
+    {
+      "key": "W1_rev20",
+      "cn_name": "20日反转",
+      "family": "R",
+      "gates": {
+        "leak": {
+          "passed": true,
+          "worst": 0.0,
+          "at": "2019-01-02 00:00:00"
+        },
+        "ic": {
+          "passed": true,
+          "ic_mean": 0.04474,
+          "icir": 0.2144,
+          "ic_t": 2.862626076262446,
+          "naive_t": 9.198,
+          "monotonic_p": 0.007396540026799681,
+          "quantile_means": {
+            "Q1": -0.001374908083767417,
+            "Q2": 0.003149702059466727,
+            "Q3": 0.005341840533347855,
+            "Q4": 0.006384913913195247,
+            "Q5": 0.004886000000039448
+          }
+        },
+        "backtest": {
+          "passed": false,
+          "benchmark_kind": "external",
+          "annual_return": -0.3051,
+          "benchmark_annual": 0.0424697156644267,
+          "excess": -0.3475697156644267,
+          "sharpe": -0.999,
+          "max_drawdown": -0.953
+        }
+      },
+      "verdict": "DEAD",
+      "reason": "净收益 -30.5% 不及外部基准 4.2%（超额 -34.8%）",
+      "ic_mean": 0.04474,
+      "icir": 0.2144,
+      "ic_t": 2.862626076262446,
+      "monotonic_p": 0.007396540026799681,
+      "ann": -0.3051,
+      "sharpe": -0.999,
+      "max_dd": -0.953,
+      "dsr": NaN,
+      "turnover": 0.0718826018945737
+    },
+    {
+      "key": "W2_rev10",
+      "cn_name": "10日反转",
+      "family": "R",
+      "gates": {
+        "leak": {
+          "passed": true,
+          "worst": 0.0,
+          "at": "2019-01-02 00:00:00"
+        },
+        "ic": {
+          "passed": true,
+          "ic_mean": 0.02639,
+          "icir": 0.138,
+          "ic_t": 2.6409191540825403,
+          "naive_t": 5.951,
+          "monotonic_p": 0.0330671936492164,
+          "quantile_means": {
+            "Q1": -0.0013191681562786442,
+            "Q2": 0.0002460881658172759,
+            "Q3": 0.001170304021855027,
+            "Q4": 0.001016160547132336,
+            "Q5": 0.0005882430228313332
+          }
+        },
+        "backtest": {
+          "passed": false,
+          "benchmark_kind": "external",
+          "annual_return": -0.3323,
+          "benchmark_annual": 0.0424697156644267,
+          "excess": -0.3747697156644267,
+          "sharpe": -1.108,
+          "max_drawdown": -0.9624
+        }
+      },
+      "verdict": "DEAD",
+      "reason": "净收益 -33.2% 不及外部基准 4.2%（超额 -37.5%）",
+      "ic_mean": 0.02639,
+      "icir": 0.138,
+      "ic_t": 2.6409191540825403,
+      "monotonic_p": 0.0330671936492164,
+      "ann": -0.3323,
+      "sharpe": -1.108,
+      "max_dd": -0.9624,
+      "dsr": NaN,
+      "turnover": 0.10854414078739953
+    },
+    {
+      "key": "W3_rev20_lowamt",
+      "cn_name": "20日反转×低成交额",
+      "family": "R",
+      "gates": {
+        "leak": {
+          "passed": true,
+          "worst": 0.0,
+          "at": "2019-01-02 00:00:00"
+        },
+        "ic": {
+          "passed": true,
+          "ic_mean": 0.0435,
+          "icir": 0.2153,
+          "ic_t": 2.871359036410638,
+          "naive_t": 9.239,
+          "monotonic_p": 0.011967334963138176,
+          "quantile_means": {
+            "Q1": -0.0013046913162943431,
+            "Q2": 0.002482935739821021,
+            "Q3": 0.005986941050813775,
+            "Q4": 0.006470610742668071,
+            "Q5": 0.004673267423837463
+          }
+        },
+        "backtest": {
+          "passed": false,
+          "benchmark_kind": "external",
+          "annual_return": -0.3162,
+          "benchmark_annual": 0.0424697156644267,
+          "excess": -0.3586697156644267,
+          "sharpe": -1.07,
+          "max_drawdown": -0.9569
+        }
+      },
+      "verdict": "DEAD",
+      "reason": "净收益 -31.6% 不及外部基准 4.2%（超额 -35.9%）",
+      "ic_mean": 0.0435,
+      "icir": 0.2153,
+      "ic_t": 2.871359036410638,
+      "monotonic_p": 0.011967334963138176,
+      "ann": -0.3162,
+      "sharpe": -1.07,
+      "max_dd": -0.9569,
+      "dsr": NaN,
+      "turnover": 0.07220545197134716
+    }
+  ],
+  "summary": {
+    "DEAD": 11
+  }
+}
