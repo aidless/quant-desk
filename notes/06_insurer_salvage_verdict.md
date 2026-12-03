@@ -31,6 +31,12 @@
 | 3 | `nfra.gov.cn/cbircweb/ItemList/GetItemList?itemId=932\|927\|911` | **404 未找到资源** | 猜测的 API 路径均不存在 |
 | 4 | 东财 `datacenter-web` 保险类报表<br>`RPT_ECONOMY_INSURANCE` / `RPTA_INSURANCE_BALANCE` / `RPT_INSURANCE_FUNDS` / `RPT_ECONOMY_INSURANCE_ORG` / `RPT_ECONOMY_INSURANCE_FUNDS` | **全部 `报表配置不存在`** | 报表名不存在，不是限流 |
 | 5 | 巨潮 `hisAnnouncement/query`（601628 年报） | **200 / total=0** | 需要正确的 `orgId`，纯代码查不到 |
+| 6 | 保险业协会 `module/web/jpage/dataproxy.jsp` | **200 / 51B 空白** | 端点存在，但需正确的 `col`/`appid` |
+
+补充探测（路径 2 定向）：保险业协会页面是政府 CMS（脚本 `/module/jslib/urite/urite.min.js`），
+常见分页端点 `http://www.iachina.cn/module/web/jpage/dataproxy.jsp` **存在且返回 200**，
+但缺正确的 `col`/`appid` 参数时返回空白（51 字节空白字符）。要试出正确参数需要
+逆向该 CMS 的分页协议——属独立工程，不在本轮范围内。
 
 **判读**：不是"没有这份数据"，是**这份数据没有可直接取的结构化免费通道**。
 逐季逐司的偿付能力报告以 PDF/网页表格发布，行业级汇总也在 SPA 后面。
