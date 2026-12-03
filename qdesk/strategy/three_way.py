@@ -102,15 +102,29 @@ def main() -> None:
                   f"夏普 {st.get('sharpe', float('nan')):.2f}  回撤 {st.get('max_dd', float('nan')):.1%}  "
                   f"超额 {st['excess']:+.1%}", flush=True)
 
+        # ★ 判据必须用**年化收益**，不能用"夏普 > 0"。
+        #
+        #   这是被一次真实的口径变更逼出来的：把夏普从「几何年化/年化波动」
+        #   改成标准的「mean/std×√252」之后，S3_lowvol 的 A 段从 -0.03 变成 +0.05，
+        #   B 段从 -0.01 变成 +0.05，判决从"证伪"直接翻成"跨期成立"——
+        #   而这两段的年化收益分别是 **-0.5% 和 -0.1%，一分钱没赚**。
+        #
+        #   根因：波动拖累让几何收益 < 算术均值，所以"算术夏普 > 0"可以在
+        #   实际亏钱时成立。用夏普的符号判"成不成立"是选错了统计量。
+        #   年化收益的符号不受公式选择影响，才是稳的判据。
         pos = sum(1 for v in rec["segments"].values()
-                  if v.get("sharpe", np.nan) > 0 and v.get("excess", np.nan) > 0)
-        neg = sum(1 for v in rec["segments"].values() if v.get("sharpe", np.nan) < 0)
+                  if v.get("annual", np.nan) > 0 and v.get("excess", np.nan) > 0)
+        neg = sum(1 for v in rec["segments"].values() if v.get("annual", np.nan) <= 0)
         if pos >= 2:
-            rec["verdict"] = f"跨期成立（{pos}/3 段夏普为正且跑赢基准）"
+            rec["verdict"] = f"跨期成立（{pos}/3 段年化为正且跑赢基准）"
         elif neg >= 2:
-            rec["verdict"] = f"证伪（{neg}/3 段夏普为负）"
+            rec["verdict"] = f"证伪（{neg}/3 段年化为负）"
         else:
             rec["verdict"] = f"单一时期现象（仅 {pos}/3 段成立）"
+        # 附上夏普符号供参考，但判决不依赖它
+        rec["sharpe_signs"] = {k: (float(v.get("sharpe", np.nan))
+                                   if np.isfinite(v.get("sharpe", np.nan)) else None)
+                               for k, v in rec["segments"].items()}
         print(f"→ {k}: {rec['verdict']}", flush=True)
         out["signals"][k] = rec
 

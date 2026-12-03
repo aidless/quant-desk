@@ -38,7 +38,7 @@ from ..config import CONFIG
 from ..data.store import MarketPanel
 from ..factors import engine as fe
 from . import panel_io, portfolio
-from .run_all_market import liquid_pool
+from .run_all_market import apply_pool_to_panel, liquid_pool
 from .split_test import stats
 
 OUT = Path("out/portfolio_live.json")
@@ -71,9 +71,25 @@ def main() -> None:
     panel = MarketPanel(long, CONFIG.data)
     wide = panel_io.wide_dict(panel, allow_missing=True)
     mask = liquid_pool(wide, threshold=5e7, lookback=60)
-    codes = list(mask.columns[mask.sum(axis=0) >= 200])
     del wide
-    print(f"池 {len(codes)} 只 × {len(panel.dates)} 日", flush=True)
+
+    # ★ 池必须是**逐日池**，与 run_all_market 完全一致。
+    #
+    #   这里踩过一次口径不一致：第一版用 `mask.sum(axis=0) >= 200` 固定成 4839 只
+    #   （"至少 200 天在池内"的票），结果同一因子同一年份算出：
+    #       run_all_market（逐日池，均值 2746 只）：年化 +6.87%  夏普 0.548
+    #       portfolio_live（固定 4839 只）：        年化 +10.84% 夏普 0.753
+    #   差 4 个百分点，两个数字都"看起来很正常"——这正是最危险的一类错误：
+    #   不是代码报错，是两份产物各自自洽但对不上，谁也不知道哪个该信。
+    #
+    #   判据：**用逐日池**。理由不是"哪个数好看"，而是逐日池更接近实盘——
+    #   今天成交额够的票明天未必够，固定池等于假设"2019 年就已知它以后一直能买"，
+    #   那是未来函数。所有策略对比都必须用同一份逐日掩码。
+    panel = apply_pool_to_panel(panel, mask)
+    n_pool = mask.sum(axis=1)
+    print(f"逐日流动性池：每日均值 {n_pool.mean():.0f} 只"
+          f"（min {n_pool.min()} / max {n_pool.max()}），"
+          f"曾入池 {mask.shape[1]} 只 × {len(panel.dates)} 日", flush=True)
 
     bench = None
     if BENCH.exists():
@@ -165,6 +181,21 @@ def main() -> None:
         "next_ret_when_low_k": float(hi_vol["fwd"].mean()),
         "next_ret_all": float(both["fwd"].mean()),
     }
+
+    # ---------- 口径自检：夏普必须与引擎一致 ----------
+    # ★ 这条是被真实数据逼出来的：split_test.stats 曾用 `几何年化/年化波动`，
+    #   与引擎的 `mean/std*√252` 差 0.06（0.4946 vs 0.548）。同一条净值两个夏普，
+    #   两边都"看起来正常"，只能靠交叉核对发现。
+    from ..backtest.metrics import sharpe as engine_sharpe
+    a_ret = R[BASE]
+    mine = stats(a_ret).get("sharpe", float("nan"))
+    theirs = engine_sharpe(a_ret)
+    assert abs(mine - theirs) < 0.01, (
+        f"口径不一致：本模块夏普 {mine:.4f} vs 引擎 {theirs:.4f}（差 "
+        f"{abs(mine-theirs):.4f}）。stats() 必须用算术口径 mean/std*√252。")
+    print(f"\n口径自检：本模块夏普 {mine:.4f} = 引擎夏普 {theirs:.4f}  PASS")
+    out["sharpe_consistency"] = {"stats": mine, "engine": theirs,
+                                 "abs_diff": abs(mine - theirs)}
 
     # 判据：逐档对比基线
     base = out["variants"]["A_S4_raw"]

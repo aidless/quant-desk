@@ -41,7 +41,8 @@ def stats(r: pd.Series) -> dict:
     n = len(nav)
     ann = float(nav.iloc[-1] ** (252.0 / n) - 1.0)
     vol = float(r.std(ddof=1) * np.sqrt(252))
-    sr = ann / vol if vol > 0 else float("nan")
+    # 夏普用算术口径，与 qdesk/backtest/metrics.sharpe 一致（见 split_test.stats 的说明）
+    sr = float(r.mean() / r.std(ddof=1) * np.sqrt(252.0)) if r.std(ddof=1) > 0 else float("nan")
     dd = float((nav / nav.cummax() - 1.0).min())
     return {"annual": ann, "vol": vol, "sharpe": sr, "max_dd": dd,
             "calmar": ann / abs(dd) if dd else float("nan")}

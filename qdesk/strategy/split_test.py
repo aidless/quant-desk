@@ -66,12 +66,21 @@ def stats(r: pd.Series) -> dict:
     n = len(nav)
     ann = float(nav.iloc[-1] ** (252.0 / n) - 1.0)
     vol = float(r.std(ddof=1) * np.sqrt(252))
-    sr = ann / vol if vol > 0 else float("nan")
+    # ★ 夏普必须用**算术**口径，与 qdesk/backtest/metrics.py 的 sharpe() 一致：
+    #       sharpe = mean(日收益) / std(日收益) × √252
+    #   这里曾写成 `ann / vol`（几何年化 / 年化波动），同一段净值算出来是 0.4946，
+    #   而引擎给 0.548——差 0.06，两边都"看起来正常"。
+    #   几何年化在波动大时系统性低于算术均值，所以 `ann/vol` 恒小于标准夏普；
+    #   净值跌得越狠差得越多。两个数放一起比会得出错误结论。
+    #   保留 `geo_ann_over_vol` 字段备查，但判决一律用 `sharpe`。
+    sr = float(r.mean() / r.std(ddof=1) * np.sqrt(252.0)) if r.std(ddof=1) > 0 else float("nan")
+    geo_sr = ann / vol if vol > 0 else float("nan")
     dd = float((nav / nav.cummax() - 1.0).min())
     win = float((r > 0).mean())
     pos = r[r > 0].mean() if (r > 0).any() else np.nan
     neg = r[r < 0].mean() if (r < 0).any() else np.nan
     return {"n": int(n), "annual": ann, "vol": vol, "sharpe": sr,
+            "geo_ann_over_vol": geo_sr,
             "max_dd": dd, "calmar": ann / abs(dd) if dd else float("nan"),
             "win_rate": win,
             "payoff": float(pos / abs(neg)) if (neg and np.isfinite(neg)) else float("nan")}
