@@ -217,9 +217,42 @@ python3 -m qdesk.data.build_panel
 python3 -m qdesk.strategy.live_plan --cash 1000000 \
     --holdings holdings.json \
     --out out/plan_$(date +%F).json
+
+# 3) 登记计划（冻结当时的基准点位，事后无法补记）
+python3 -m qdesk.strategy.track --plan out/plan_$(date +%F).json
+
+# 4) 成交后登记**实际**权重（不是把计划抄一遍）
+python3 -m qdesk.strategy.track --executed '{"600000":0.043,"601398":0.046,...}'
+
+# 5) 没做调仓也要记
+python3 -m qdesk.strategy.track --skip 2026-12-03 "距上次调仓不足 20 日"
+
+# 6) 看跟踪报告
+python3 -m qdesk.strategy.track --report
 ```
 
 `holdings.json` 是 `{"600000": 0.045, "601398": 0.045, ...}`（代码 → 权重）。
+
+### 为什么要有跟踪层（这是"可实盘"与"能回测"的分界）
+
+回测回答"这个信号在历史上有没有用"，**不能**回答"照这份清单做，真实会发生什么"。
+差距有确定的四个来源，每一个都能测量：
+
+| 来源 | 怎么测 |
+|---|---|
+| 执行价差 | 清单按 T 日收盘算权重，实际 T+1 开盘成交 |
+| 不可成交 | 涨停买不进、停牌不能动（回测有掩码，实盘是"没买到"）|
+| 跟踪误差 | 权重漂移 vs 20 日调仓节奏，用 `L1/2` 度量 |
+| 成本实现 | 回测用 20bp 估算，实盘是佣金+印花+滑点真实加总 |
+
+`track.py` 的设计约束：
+- **只追加不改写**（`sim/track.jsonl`）。改写历史等于把"事后知道结果"注入"当时怎么想"。
+- **三种状态分开**：`planned` / `executed` / `skipped`，缺哪个就标缺，不用相邻状态顶替。
+- **基准同框冻结**：登记计划时同时存沪深300 点位，否则事后无法区分"选股差"与"大盘跌"。
+- **跳过也记录**：跳过调仓是一次决策，不记就变成"从未计划过"，跟踪会凭空少一期。
+- **实际权重不许抄计划值**：抄一遍等于宣称执行完美。
+
+自检 5/5：只追加 / 配对正确 / 未执行可见 / 权重合计>1 被拒 / 基准不回填。
 
 **纪律（写死在代码里，不要绕过）：**
 - **20 日调仓。** 距上次不足 20 个交易日就继续持有，别看清单。
@@ -259,6 +292,7 @@ qdesk/strategy/
   portfolio_live.py   逐档量化组合层各部件贡献（实测全为净损害）
   daily.py        每日下单清单（5 门）
   live_plan.py    S4_turn 实盘清单生成
+  track.py        实盘跟踪：计划/成交/跳过，执行损耗度量（5 门）
   run_all_market.py / pool_compare.py / combine.py / mandate.py / split_test.py / three_way.py
   verify_claims.py  文档数字复算门
 
