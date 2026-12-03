@@ -126,6 +126,23 @@ def collect_facts() -> dict[str, float]:
         f["panel.n_days"] = float(m.get("n_days", 0))
         f["panel.n_valid_first"] = float(m.get("n_valid_first", 0))
         f["panel.n_valid_last"] = float(m.get("n_valid_last", 0))
+    # ---- ⑥ 险企路径 1 的证伪证据 ----
+    inf = _load("insurer_flow.json")
+    if inf:
+        fs = inf.get("flow_to_deposit_stats", {})
+        if fs:
+            f["insurer.flow_std"] = float(fs.get("std") or 0.0)
+            f["insurer.flow_min"] = float(fs.get("min") or 0.0)
+            f["insurer.flow_max"] = float(fs.get("max") or 0.0)
+            f["insurer.share_abs_gt_0.5"] = float(fs.get("share_abs_gt_0.5") or 0.0)
+            f["insurer.flow_n"] = float(fs.get("n") or 0)
+        ds = inf.get("deposit_share_stats", {})
+        if ds:
+            f["insurer.deposit_share_mean"] = float(ds.get("mean") or 0.0)
+            f["insurer.deposit_share_std"] = float(ds.get("std") or 0.0)
+        f["insurer.n_periods"] = float(inf.get("n_periods") or 0)
+        f["insurer.n_dropped"] = float(inf.get("n_dropped_nonpositive_assets") or 0)
+
     return f
 
 
@@ -203,6 +220,16 @@ def main(selftest: bool = False) -> int:
     expect("corr(k,r) −0.049", -0.049, "pf.corr_k_next", 3)
     expect("低k次日收益 0.00082", 0.00082, "pf.next_ret_low_k", 5)
     expect("全样本次日收益 0.00045", 0.00045, "pf.next_ret_all", 5)
+
+    # ---- ⑥ 险企 ----
+    expect("险企 327 期", 327, "insurer.n_periods", 0)
+    expect("险企剔除 35 期", 35, "insurer.n_dropped", 0)
+    expect("存款占比均值 26.07%", 0.2607, "insurer.deposit_share_mean", 4)
+    expect("存款占比标准差 11.99%", 0.1199, "insurer.deposit_share_std", 4)
+    expect("流向标准差 796.24%", 7.9624, "insurer.flow_std", 4)
+    expect("流向最小 −2284.8%", -22.8483, "insurer.flow_min", 4)
+    expect("流向最大 +12007.0%", 120.07, "insurer.flow_max", 2)
+    expect("|流向|>100% 占 39.7%", 0.3967, "insurer.share_abs_gt_0.5", 4)
 
     # ---- 两融 ----
     expect("两融 4050 交易日", 4050, "margin.n_days", 0)
