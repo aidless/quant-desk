@@ -37,11 +37,25 @@ def load_universe(include_bj: bool = False) -> pd.DataFrame:
     return u.reset_index(drop=True)
 
 
-def already(code: str, adj: str, datalen: int, cache: FetchCache) -> bool:
+def already(code: str, adj: str, datalen: int, cache: FetchCache,
+            target: pd.Timestamp | None = None) -> bool:
+    """该票是否已足够新鲜。
+
+    ★ 这里踩过一个会让增量更新**永远不前进**的坑：
+      第一版把新鲜度写成「末端在最近 30 个自然日内」。于是任何在 30 天内更新过的票
+      都被跳过——每日任务跑完，面板末日还是老日期，而日志显示"已缓存跳过 5460 只"，
+      看起来完全正常。**跳过看起来像成功。**
+
+      正确判据取决于用途：
+        · 全量补历史（一次性）：30 天足够，省流量；
+        · 每日增量（定时任务）：必须要求末根 K 线 >= **最近交易日**，否则永远差一天。
+      所以加 `target` 参数：给了就按它判严格新鲜，没给沿用 30 天宽松判据。
+    """
     cov = cache.coverage(code, adj, "sina")
     if cov is None:
         return False
-    # 已覆盖且末端在最近 30 个自然日内 → 视为新鲜
+    if target is not None:
+        return cov[1] >= target and (cov[1] - cov[0]).days >= datalen * 0.9
     return (cov[1] >= pd.Timestamp.today() - pd.Timedelta(days=30)
             and (cov[1] - cov[0]).days >= datalen * 0.9)
 
@@ -70,6 +84,8 @@ def main() -> None:
     ap.add_argument("--include-bj", action="store_true")
     ap.add_argument("--report", action="store_true")
     ap.add_argument("--skip-existing", action="store_true", default=True)
+    ap.add_argument("--target-latest", action="store_true",
+                    help="按最近交易日判新鲜度（每日定时任务用这个，否则永远差一天）")
     args = ap.parse_args()
 
     univ = load_universe(args.include_bj)
@@ -80,12 +96,20 @@ def main() -> None:
         print(f"已完成 {len(done)}/{len(univ)} ({len(done)/len(univ):.0%})")
         return
 
+    target = None
+    if args.target_latest:
+        from .calendar import cn_now, last_closed_trading_day
+        target = last_closed_trading_day()
+        print(f"目标交易日 {target.date() if target is not None else '未知'}"
+              f"（北京 {cn_now():%Y-%m-%d %H:%M}）", flush=True)
+
     todo = univ["code"].tolist()
     if args.skip_existing:
-        todo = [c for c in todo if not already(c, args.adj, args.datalen, cache)]
+        todo = [c for c in todo if not already(c, args.adj, args.datalen, cache, target)]
     if args.limit:
         todo = todo[: args.limit]
-    print(f"待采集 {len(todo)} 只（全池 {len(univ)} 只，已缓存跳过 {len(univ)-len([c for c in univ['code'] if already(c, args.adj, args.datalen, cache)])} 只）", flush=True)
+    n_fresh = len([c for c in univ["code"] if already(c, args.adj, args.datalen, cache, target)])
+    print(f"待采集 {len(todo)} 只（全池 {len(univ)} 只，已新鲜跳过 {n_fresh} 只）", flush=True)
 
     results = []
     t0 = time.perf_counter()

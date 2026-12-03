@@ -329,7 +329,7 @@ def main(selftest: bool = False) -> int:
 
     # ---- 面板 ----
     expect("面板 5221 只", 5221, "panel.n_codes", 0)
-    expect("面板 1999 日", 1999, "panel.n_days", 0)
+    expect("面板 2000 日", 2000, "panel.n_days", 0)
 
     # ---- 被证伪的信号 IC ----
     expect("S2 IC −0.067", -0.0667, "S2_mom20.ic", 3)
