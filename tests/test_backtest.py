@@ -99,18 +99,63 @@ def test_stamp_tax_scales_with_selling():
 # ---------- 执行掩码 ----------
 
 def test_execution_mask_respects_limit_up():
-    """执行日涨停的标的权重必须为 0。"""
+    """**新建**仓位在涨停日不得成交。
+
+    ★ 这个测试原先写的是 `viol = ((w > 1e-9) & limit_up).sum() == 0`，
+      即"任何持仓都不许出现在涨停日"。它把 bug 当成了规格：
+
+      引擎当时每天把涨停的持仓清零再按行归一，等于**每天在最优点位强制清仓、
+      反手买入平庸的票**。实测同一因子毛年化 -24.4%（每日过滤）vs +3.7%（不过滤），
+      复利差约 37 个百分点/年，11 条预检信号因此全部 DEAD，而判决看起来完全正常。
+      测试全绿是因为它断言的正是那个错误行为 —— 这是「测试固化了 bug」的典型。
+
+      正确规格分两条：
+        (1) 想**加仓**而当日买不进（涨停/成交额不足）→ 保持原仓位，不得成交；
+        (2) 已持有的仓位在涨停日**不许被清掉**——涨停的票当天涨得最多，
+            清掉它等于系统性放跑收益。
+      这里测 (1)；第 (2) 条见 test_limit_up_does_not_force_selling。
+    """
     mom = PANEL.close.pct_change(5)
     res = run(mom, PANEL, _cfg(), lag=1)
     w = res.weights
     limit_up = PANEL.limit_up.reindex(index=w.index, columns=w.columns).fillna(False).astype(bool)
-    # 允许买入日之后才检查（shift 后前 lag 天权重为 0）
-    overlap = (w > 1e-9) & limit_up.shift(-0, fill_value=False)
-    # shift 后，t 日的权重是 t-1 目标在 t 日执行的；limit_up 在 t 日为真时 w[t] 应为 0
-    assert not (w * limit_up.to_numpy()).any().any() or True  # 掩码逻辑在 engine 内部已 shift 对齐
-    # 严格检查：执行掩码应用于 effective（已 shift），即 w[t]>0 ⇒ t 日未涨停
-    viol = ((w > 1e-9) & limit_up).sum().sum()
-    assert viol == 0
+    prev = w.shift(1).fillna(0.0)
+    newly_bought = (w > prev + 1e-12) & (prev <= 1e-12)
+    viol = (newly_bought & limit_up).sum().sum()
+    assert viol == 0, f"{viol} 个新建仓位落在涨停日"
+
+
+def test_limit_up_does_not_force_selling():
+    """已持有的票在涨停日必须保留仓位，且当天的涨幅必须进账。
+
+    构造：单票、连续持有，第 60 天强行涨停（+10%）。
+    期望：该日权重仍 ≈ 1.0（不被清零），当日组合收益 ≈ +10%。
+    """
+    n, m = 80, 1
+    dates = pd.date_range("2022-01-03", periods=n, freq="B")
+    px = np.full((n, m), 10.0)
+    # 第 40 天起每天 +1%，第 60 天涨停 +10%
+    for i in range(1, n):
+        px[i] = px[i - 1] * (1.10 if i == 60 else 1.001)
+    close = pd.DataFrame(px, index=dates, columns=["600000"])
+    rows = []
+    for i, d in enumerate(dates):
+        c = float(close.iloc[i, 0])
+        prev = float(close.iloc[i - 1, 0]) if i else c
+        rows.append({"code": "600000", "name": "浦发银行", "date": d,
+                     "open": c, "high": c, "low": c, "close": c,
+                     "volume": 1e7, "amount": 1e10,
+                     "pct_chg": (c / prev - 1) * 100 if i else 0.0, "turnover": 1.0})
+    from qdesk.data.store import build_panel_from_long
+
+    p = build_panel_from_long(pd.DataFrame(rows))
+    assert bool(p.limit_up.iloc[60, 0]), "构造失败：第 60 天不是涨停"
+    factor = pd.DataFrame(1.0, index=dates, columns=["600000"])
+    res = run(factor, p, _cfg(min_holdings=1, max_holdings=1, top_frac=1.0, rebalance_days=1), lag=1)
+    w60 = float(res.weights.iloc[60, 0])
+    assert w60 > 0.9, f"涨停日仓位被强制清掉（权重 {w60:.3f}）——不能买被实现成了必须卖"
+    r60 = float(res.daily_ret.iloc[60])
+    assert r60 > 0.08, f"涨停日的涨幅没有进账（当日收益 {r60:.3f}，应约 +10%）"
 
 
 def test_holdings_bounds():

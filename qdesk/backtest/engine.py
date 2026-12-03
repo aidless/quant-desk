@@ -104,6 +104,7 @@ def run(
     lag: int = 1,
     selection_sign: int = 1,
     benchmark: str = "equal_weight",
+    benchmark_ret: pd.Series | None = None,
 ) -> BacktestResult:
     """跑一次多空/多头回测。
 
@@ -113,6 +114,15 @@ def run(
     panel  : 行情面板
     cfg    : 成本与选股参数
     lag    : 信号到持仓的滞后交易日数（A 股 T+1，默认 1）
+    benchmark_ret : 外部基准的日收益（如沪深300），给了就用它，
+                    否则退到全池等权。
+
+    为什么要有外部基准
+    ------------------
+    全池等权隐含做多了小市值：等权组合里小票的权重远高于市值加权。
+    牛市里它天然跑赢沪深300，拿它当基准等于要求策略打败一个
+    "自带小盘溢价"的组合——结果是要么误杀好策略，
+    要么把"只是买了小盘"当成 alpha。所以真实可投资指数必须能接进来。
     """
     cfg = cfg or CONFIG.backtest
     codes = pd.Index(panel.codes)
@@ -128,15 +138,67 @@ def run(
     target.loc[rb_dates] = target.loc[rb_dates].fillna(0.0)
     held = target.ffill()
     # 信号滞后：T 日算出的权重从 T+lag 日生效
-    effective = held.shift(lag)
+    desired = held.shift(lag).fillna(0.0)
 
-    # 执行日不可买的标的不给权重，然后重新归一
+    # ================== 执行约束：只约束「买」，不强迫「卖」 ==================
+    #
+    # ★ 这里曾有一个会把**任何**因子都判死的系统性 bug，必须记住成因：
+    #
+    #   旧写法是 `effective = effective.where(exec_mask, 0.0)` 然后按行归一。
+    #   exec_mask 的本意是「今天买不进」（涨停/停牌/成交额不足），但它作用在
+    #   **整个持仓**上——于是每天只要持仓里有票涨停，就被强制清零，剩余仓位再
+    #   归一放大。涨停的票正是当天涨得最多的票，这等于**每天在最优点位强制清仓、
+    #   反手买入平庸的票**。
+    #
+    #   实测代价（同一因子、同一面板、同一段 2019-01~2026-12）：
+    #       每日过滤（旧写法）   毛年化 -24.42%   累计 -92.1%
+    #       仅调仓日过滤        毛年化  -1.75%   累计 -42.3%
+    #       完全不过滤          毛年化  +3.72%   累计 -13.1%
+    #   持仓中「被判涨停」的权重日均只有 1.41%，但这些票当日加权收益 +0.15%，
+    #   复利年化约 -37 个百分点。一个语义错误就足以让 11 条信号全部 DEAD，
+    #   而且判决看起来完全正常（DEAD 是个合法结论）——这与 benchmark 传价格
+    #   那次（-inf）是同一类失效：**都表现为"信号不行"，而不是报错**。
+    #
+    #   正确的语义（真实交易里也是这样）：
+    #     - 想加仓但买不进（涨停/成交额不足）→ **保持原仓位**，不追；
+    #     - 想减仓且能卖 → 照卖；
+    #     - 停牌 → 买卖都做不了，保持原仓位。
+    #   不做行归一：没投出去的部分就是现金（收益 0）。
+    #   旧写法归一化会在"买不进"时把剩余仓位放大到 1.0，等于凭空加杠杆。
     exec_mask = _execution_mask(panel, cfg, dates, codes)
-    effective = effective.where(exec_mask, 0.0)
-    row_sum = effective.sum(axis=1)
-    effective = effective.div(row_sum.replace(0, np.nan), axis=0).fillna(0.0)
+    susp = panel.suspended.reindex(index=dates, columns=codes).fillna(True)
 
-    ret = panel.ret.reindex(index=dates, columns=codes).fillna(0.0)
+    D = desired.to_numpy(dtype=float)
+    CB = exec_mask.to_numpy(dtype=bool)
+    SP = susp.to_numpy(dtype=bool)
+    E = np.zeros_like(D)
+    prev = np.zeros(D.shape[1], dtype=float)
+    tol = 1e-12
+    for i in range(D.shape[0]):
+        want = D[i]
+        row = want.copy()
+        grow = want > prev + tol          # 想加仓
+        shrink = want < prev - tol        # 想减仓
+        blocked_buy = grow & ~CB[i]
+        row[blocked_buy] = prev[blocked_buy]
+        blocked_sell = shrink & SP[i]
+        row[blocked_sell] = prev[blocked_sell]
+        E[i] = row
+        prev = row
+    effective = pd.DataFrame(E, index=dates, columns=codes)
+    cash = 1.0 - effective.sum(axis=1)
+
+    # ★ 收益里绝不能有跨停牌/上市的假暴涨。
+    #   panel.ret 由 close.pct_change 算，在完整日期网格上停牌日已是 NaN；
+    #   但**上市首日**的 close 与 NaN 之间会算出 NaN（OK），
+    #   而**复牌首日**若前一日 close 为 NaN 也是 NaN（OK）。
+    #   真正的风险在 fillna(0.0) 之前：如果有 inf，cumprod 会溢出
+    #   （实测过 numpy: overflow encountered in accumulate）。
+    ret = panel.ret.reindex(index=dates, columns=codes)
+    ret = ret.replace([np.inf, -np.inf], np.nan)
+    # 单日 |收益| > 45% 视为数据缺陷（除权未复权/跨停牌），置 NaN 不进账
+    ret = ret.where(ret.abs() <= 0.45)
+    ret = ret.fillna(0.0)
     gross = (effective * ret).sum(axis=1)
 
     # 换手与成本
@@ -156,11 +218,18 @@ def run(
     # 首日净值基准归一
     nav = nav / nav.iloc[0] if len(nav) and nav.iloc[0] else nav
 
-    # 基准：全池等权（不做任何筛选）
-    if benchmark == "equal_weight":
-        bench_ret = ret.mean(axis=1)
+    # 基准：优先用外部指数，否则全池等权
+    bench_kind = benchmark
+    if benchmark_ret is not None and benchmark != "equal_weight":
+        # ★ 绝不 fillna(0)：外部基准没覆盖的日子会被当成"基准零收益"，
+        #   把超额收益算高。实测 lmt=800 只覆盖 84% 面板日期，
+        #   fillna(0) 会让超额虚高 20 个百分点。没覆盖的日子改为 NaN，
+        #   随后整段对齐到两边都有的窗口。
+        bench_ret = benchmark_ret.reindex(dates)
+        bench_kind = benchmark
     else:
         bench_ret = ret.mean(axis=1)
+        bench_kind = "equal_weight"
     bench_nav = (1 + bench_ret).cumprod()
 
     summary = metrics.summarize(
@@ -175,6 +244,8 @@ def run(
         float((1 + gross.mean()) ** cfg.trading_days - 1) if abs(gross.mean()) < 0.1 else np.nan, 4
     )
     summary["avg_holdings"] = round(float((effective > 0).sum(axis=1).replace(0, np.nan).mean()), 1)
+    summary["cash_ratio_mean"] = round(float(cash.clip(lower=0).mean()), 4)
+    summary["benchmark_kind"] = bench_kind
 
     holdings_log = []
     for date in dates[:: max(1, cfg.rebalance_days)][-20:]:

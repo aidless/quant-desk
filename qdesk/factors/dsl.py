@@ -185,8 +185,19 @@ def _cs_scale(x: pd.DataFrame) -> pd.DataFrame:
 
 # ---------------------------------------------------------------- 通用数学
 
-def _safe_div(a: pd.DataFrame, b: pd.DataFrame) -> pd.DataFrame:
-    return a / b.replace(0, np.nan)
+def _safe_div(a, b):
+    """逐元素的"除零得 NaN"，标量分母也要支持。
+
+    ★ 曾经的实现是 `a / b.replace(0, np.nan)`，只接受 DataFrame。
+    S5 非流动性因子写的是 `amount / 1e8` 这种标量分母，一跑就炸
+    （'float' object has no attribute 'replace'）。标量分母在因子表达式里
+    非常常见（单位换算、归一化），所以这一条必须支持。
+    """
+    if isinstance(b, pd.DataFrame):
+        return a / b.replace(0, np.nan)
+    if isinstance(a, pd.DataFrame):
+        return a / (np.nan if b == 0 else b)
+    return a / b if b != 0 else np.nan
 
 
 def _clip(x: pd.DataFrame, lo: float, hi: float) -> pd.DataFrame:
@@ -345,6 +356,11 @@ class _Evaluator:
         return self.run(node.body)
 
     def _eval_Constant(self, node: ast.Constant):
+        # ★ numpy 标量也要接住：调用方传 context 时偶尔会把 int64 塞进来，
+        #   Python 的 isinstance(np.int64(5), (int, float)) 是 False，
+        #   于是窗口校验报出的是「实际 np.int64(5)」这种没法看的错误。
+        if isinstance(node.value, np.generic):
+            return node.value.item()
         return float(node.value)
 
     def _eval_Name(self, node: ast.Name):
@@ -431,6 +447,13 @@ class _Evaluator:
         if name in ts_funcs:
             window = args[-1]
             if not isinstance(window, (int, float)) or float(window) != int(window) or window < 1:
+                # 负窗口等价于「看未来」。这里必须显式点名，
+                # 否则报出来的只是"参数不合法"，使用者会以为是笔误而不是未来函数。
+                if isinstance(window, (int, float)) and window < 0:
+                    raise DSLEvalError(
+                        f"{name} 的窗口不能为负（{window!r}）：负窗口等于读取未来数据，"
+                        f"这是未来函数，任何情况下都不允许。"
+                    )
                 raise DSLEvalError(f"{name} 的窗口参数必须是正整数，实际 {window!r}")
             args[-1] = int(window)
 
