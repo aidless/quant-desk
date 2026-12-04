@@ -40,10 +40,11 @@ from pathlib import Path
 
 import pandas as pd
 
+from ..config import DAILY_PANEL
 from ..data import calendar
 
 TRACK = Path("sim/track.jsonl")
-PANEL = Path("cache/panel_all_delisted.parquet")
+PANEL = DAILY_PANEL
 LOG = Path("sim/daily_track.log")
 
 EXIT_OK = 0

@@ -14,6 +14,11 @@ from pathlib import Path
 # 项目根目录 = 本文件所在目录的上两级（qdesk/config.py -> qdesk -> quant-desk）
 ROOT = Path(__file__).resolve().parent.parent
 
+# 日更面板只有一个：append_day 写它、daily_track 判新鲜度、live_plan 出清单都读它。
+# 2026-12-04 事故：live_plan 读的是从不日更的 panel_all.parquet，daily_track 却判
+# panel_all_delisted「面板 12-04 新鲜」，清单 as_of 仍是 12-03，幂等键永远对不上。
+DAILY_PANEL = Path("cache/panel_all_delisted.parquet")
+
 
 def _env_str(key: str, default: str) -> str:
     value = os.environ.get(key)

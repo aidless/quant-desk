@@ -29,13 +29,13 @@ import numpy as np
 import pandas as pd
 
 from ..backtest import engine as bt
-from ..config import CONFIG
+from ..config import CONFIG, DAILY_PANEL
 from ..data.store import MarketPanel
 from ..factors import engine as fe
 from . import daily, fast_ic, panel_io
 from .run_all_market import liquid_pool
 
-LONG = Path("cache/panel_all.parquet")
+LONG = DAILY_PANEL
 REG = Path("signals/registry.jsonl")
 KEY = "S4_turn"
 

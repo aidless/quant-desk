@@ -27,7 +27,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-PANEL = Path("cache/panel_all_delisted.parquet")
+from ..config import DAILY_PANEL
+
+PANEL = DAILY_PANEL
 BARS = Path("cache/bars/sina/sina")
 META = Path("cache/panel_delisted_meta.json")
 DL_PRICE = Path("cache/delist/price")
