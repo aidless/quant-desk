@@ -33,6 +33,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from ..data import calendar
 from ..data.store import MarketPanel
 from . import panel_io
 
@@ -136,6 +137,24 @@ def target_weights(
     return w, dropped
 
 
+def next_exec_day(last: pd.Timestamp, dates) -> tuple[pd.Timestamp, bool]:
+    """下一个可执行交易日。
+
+    优先官方交易日历（akshare，含周末/节假日）；日历不可用时才退化为
+    「相邻交易日间隔中位数」估计，并返回 estimated=True 让调用方显式标注。
+    """
+    nxt = calendar.next_trading_day(last)
+    if nxt is not None:
+        return nxt, False
+    idx = pd.DatetimeIndex(dates)
+    if len(idx) >= 2:
+        gap = pd.Series(idx).diff().dt.days.dropna()
+        step = int(round(float(gap.median())))
+    else:
+        step = 1
+    return last + pd.to_timedelta(step, unit="D"), True
+
+
 def build_plan(
     panel: MarketPanel,
     scores: pd.Series,
@@ -149,22 +168,11 @@ def build_plan(
     # ★ 必须先 cast 成 pd.Timestamp。panel.dates[-1] 是 numpy datetime64，
     #   和 pd.Timedelta 相加会走 numpy 的 generic unit 路径并报 DeprecationWarning，
     #   而且在 pandas 3.x 上会变成硬错误。
-    # ★ 不用日期加减找下一个交易日，直接按**交易日索引**取下一根。
-    #   日期加减在 pandas 3.x + numpy 2.x 上会抛 numpy 的 generic-unit
-    #   DeprecationWarning（实测 -W error::DeprecationWarning 直接崩），
-    #   而且手算"跳到下一个交易日"本来就要面对节假日、临时休市这些情况。
-    #   索引法没有这些问题，且和回测用的是同一个交易日历。
+    # ★ 优先用官方交易日历，才能把周五的清单正确落到下周一；
+    #   只有日历不可用时才退化为间隔中位数估计，并在清单里标注"估计"。
     idx = pd.DatetimeIndex(panel.dates)
-    # 面板本身只到 T 日，所以"下一交易日"在面板里没有；
-    # 用相邻交易日的间隔中位数推一个估计值，并显式标注它是估计
-    if len(idx) >= 2:
-        gap = pd.Series(idx).diff().dt.days.dropna()
-        step = int(round(float(gap.median())))
-    else:
-        step = 1
     last = pd.Timestamp(idx[-1])
-    next_date = last + pd.to_timedelta(step, unit="D")
-    next_is_estimated = True
+    next_date, next_is_estimated = next_exec_day(last, panel.dates)
 
     notes: list[str] = []
     if pd.isna(scores).all():

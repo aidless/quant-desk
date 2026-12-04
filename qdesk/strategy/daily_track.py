@@ -52,6 +52,7 @@ EXIT_NOT_TRADING = 0     # 非交易日不是失败
 EXIT_STALE_DATA = 2
 EXIT_PLAN_FAILED = 3
 EXIT_LOG_FAILED = 4
+EXIT_CALENDAR_UNAVAILABLE = 5   # 不放进 systemd SuccessExitStatus，必须亮红
 
 
 def cn_today() -> date:
@@ -112,6 +113,14 @@ def main() -> int:
     check_only = "--check" in sys.argv
     today = cn_today()
     _log(f"=== 每日跟踪 {today} {'(仅检查)' if check_only else ''} ===")
+
+    # ---- 判据 0：日历不可用 ≠ 休市 ----
+    # akshare 偶发拉取失败时，旧逻辑按「非交易日」返回 0，systemd 记成功，
+    # 当天就静默漏跑。这里必须用独立退出码亮红，让定时任务真的失败。
+    if not calendar.calendar_available():
+        _log("ERROR 交易日历不可用（akshare 拉取失败），无法区分休市与数据源故障，"
+             f"拒绝出单。退出码 {EXIT_CALENDAR_UNAVAILABLE}。")
+        return EXIT_CALENDAR_UNAVAILABLE
 
     # ---- 判据 2：非交易日不产单 ----
     if not is_trading_day(today):
@@ -242,7 +251,13 @@ def selftest() -> None:
         f"G5 失败：非交易日退出码 {EXIT_NOT_TRADING}，应为 0（非交易日不是失败）"
     assert EXIT_STALE_DATA != 0 and EXIT_STALE_DATA != EXIT_NOT_TRADING, \
         "G5 失败：数据过期的退出码与其他状态冲突"
-    print(f"  G5 退出码：非交易日={EXIT_NOT_TRADING} 数据过期={EXIT_STALE_DATA}  PASS")
+    assert EXIT_CALENDAR_UNAVAILABLE not in (0, EXIT_STALE_DATA, EXIT_PLAN_FAILED,
+                                             EXIT_LOG_FAILED), \
+        "G5 失败：日历不可用的退出码必须独立，否则 systemd 会把它当成功/数据过期"
+    assert EXIT_CALENDAR_UNAVAILABLE != 0, \
+        "G5 失败：日历不可用不能返回 0，否则当天会静默漏跑"
+    print(f"  G5 退出码：非交易日={EXIT_NOT_TRADING} 数据过期={EXIT_STALE_DATA} "
+          f"日历不可用={EXIT_CALENDAR_UNAVAILABLE}  PASS")
     checks += 1
 
     print(f"selftest {checks}/{checks} 通过：时区/幂等/日历/新鲜度/退出码都成立\n")

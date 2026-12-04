@@ -85,6 +85,19 @@ def last_trading_day_on_or_before(d: date | pd.Timestamp) -> pd.Timestamp | None
     return past.max() if len(past) else None
 
 
+def next_trading_day(d: date | pd.Timestamp) -> pd.Timestamp | None:
+    """严格晚于 d 的最近交易日；日历不可用时返回 None。
+
+    这是「T 日收盘后出清单，最早何时能下单」的唯一正确来源：
+    自然日 +1 会把周五的清单写成周六可执行（2026-12-04 实测踩到）。
+    """
+    cal = _calendar()
+    if not len(cal):
+        return None
+    future = cal[cal > pd.Timestamp(d).normalize()]
+    return future.min() if len(future) else None
+
+
 def selftest() -> None:
     """3 道门。"""
     checks = 0
