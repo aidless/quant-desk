@@ -174,3 +174,72 @@ def test_nav_starts_near_one_and_benchmark_present():
     assert 0.98 <= res.nav.iloc[0] <= 1.02
     assert len(res.benchmark_nav) == len(res.nav)
     assert res.metrics["benchmark_annual"] is not None
+
+
+# ---------- 基准缺口：共同窗口口径（五问 B1/B2 回归） ----------
+
+def _gap_case(gap_frac: float = 0.25, n: int = 200):
+    """构造一个带基准缺口的场景：策略 200 天，基准只有其中 150 天有数据。"""
+    idx = pd.bdate_range("2022-01-03", periods=n)
+    rng = np.random.default_rng(7)
+    # 参数取「策略略输基准」的一轮：缺口补 0 会把基准的强势抹掉，超额明显虚高。
+    # 实测这组参数下 IR -3.652（共同窗）vs -3.144（补 0），差 0.508，
+    # 与五问报告里 25% 缺口差 0.51 的结论同量级。
+    strat = pd.Series(rng.normal(0.0002, 0.009, n), index=idx)
+    bench = pd.Series(rng.normal(0.0015, 0.008, n), index=idx)
+    n_gap = int(round(n * gap_frac))
+    gap_idx = idx[40:40 + n_gap]                    # 中间一段缺口，覆盖首尾之间的情形
+    bench = bench.copy()
+    bench.loc[gap_idx] = np.nan
+    nav = (1 + strat).cumprod()
+    return nav, strat, bench, idx
+
+
+def test_benchmark_gap_uses_common_window_not_fillna():
+    """基准缺口必须整段丢掉，不能当成「基准零收益」。"""
+    nav, strat, bench, idx = _gap_case(0.25)
+    out = metrics.summarize(nav, strat, benchmark_ret=bench)
+
+    assert out["benchmark_days"] == 150
+    assert out["common_days"] == 150
+    assert out["days"] == 200
+
+    # 独立复算共同窗口上的 IR，必须与实现一致
+    common = strat.notna() & bench.notna()
+    expected_ir = metrics.information_ratio((strat - bench)[common])
+    assert out["information_ratio"] == pytest.approx(expected_ir, abs=1e-3)
+
+    # 旧口径（缺口补 0）会明显更高；差异 > 0.3 才算这条回归有效
+    buggy = metrics.information_ratio((strat - bench).fillna(0.0))
+    assert buggy - out["information_ratio"] > 0.35, (buggy, out["information_ratio"])
+
+
+def test_benchmark_annual_uses_same_window_as_excess():
+    """excess_annual 不能拿「策略 200 天 − 基准 150 天」相减（B2）。"""
+    nav, strat, bench, idx = _gap_case(0.25)
+    out = metrics.summarize(nav, strat, benchmark_ret=bench)
+
+    assert out["excess_annual"] is None, "窗口长度不同时宁可给 None"
+    assert out["benchmark_annual"] is not None
+
+    common = strat.notna() & bench.notna()
+    bench_nav_common = (1 + bench[common]).cumprod()
+    assert out["benchmark_annual"] == pytest.approx(
+        metrics.annual_return(bench_nav_common), abs=1e-4
+    )
+
+
+def test_no_gap_keeps_excess_annual_numeric():
+    """没有缺口时窗口一致，excess_annual 照常给数，不能被上面的保护误伤。"""
+    idx = pd.bdate_range("2022-01-03", periods=120)
+    rng = np.random.default_rng(3)
+    strat = pd.Series(rng.normal(0.0005, 0.01, 120), index=idx)
+    bench = pd.Series(rng.normal(0.0003, 0.008, 120), index=idx)
+    nav = (1 + strat).cumprod()
+
+    out = metrics.summarize(nav, strat, benchmark_ret=bench)
+    assert out["common_days"] == 120
+    assert out["excess_annual"] is not None
+    assert out["excess_annual"] == pytest.approx(
+        out["annual_return"] - out["benchmark_annual"], abs=2e-4
+    )

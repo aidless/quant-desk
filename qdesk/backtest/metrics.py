@@ -92,22 +92,56 @@ def information_ratio(excess_ret: pd.Series, trading_days: int = 252) -> float:
     return float(clean.mean() / std * np.sqrt(trading_days))
 
 
+def benchmark_window(
+    daily_ret: pd.Series,
+    benchmark_ret: pd.Series | None,
+) -> tuple[pd.Series, pd.Series, int]:
+    """把基准收益率裁到「策略与基准都有数据」的共同窗口。
+
+    2026-12-04（五问 B1/B2）：这里原来是
+    ``benchmark_nav.pct_change().reindex(daily_ret.index).fillna(0.0)``。
+    基准没覆盖的日子被当成「基准零收益」，而策略那天的真实涨跌照算，于是超额
+    凭空多出一块；同时 ``bench_ann`` 用的是基准全窗口、``excess_annual`` 却拿
+    策略窗口去减 —— 两处偏差同向，且全程无告警。
+
+    实测（25% 缺口，200 天里缺 50 天）：IR 从 -2.020 变成 -1.510（差 0.51），
+    超额年化虚高 12.47 个百分点。这与 ``qdesk/data/index_data.py`` 里
+    ``trim_to()`` 的 docstring 记的教训是同一条，此处只是把它落进活路径。
+
+    返回 ``(excess_ret, bench_ret_common, common_days)``：前两者等长、无 NaN，
+    共同窗口之外的日子整段丢弃，绝不补 0。
+    """
+    if benchmark_ret is None:
+        return pd.Series(dtype=float), pd.Series(dtype=float), 0
+    bench = benchmark_ret.reindex(daily_ret.index)
+    both = daily_ret.notna() & bench.notna()
+    common_days = int(both.sum())
+    excess = (daily_ret - bench)[both]
+    return excess, bench[both], common_days
+
+
 def summarize(
     nav: pd.Series,
     daily_ret: pd.Series,
     *,
     benchmark_nav: pd.Series | None = None,
+    benchmark_ret: pd.Series | None = None,
     turnover: pd.Series | None = None,
     trading_days: int = 252,
 ) -> dict:
-    """把所有指标折成一个 dict（前端/报告直接用）。"""
+    """把所有指标折成一个 dict（前端/报告直接用）。
+
+    ``benchmark_ret`` 优先（已按日期对齐、未覆盖处为 NaN）；只给
+    ``benchmark_nav`` 时按 ``pct_change`` 反推，同样不补 0。
+    """
     ann = annual_return(nav, trading_days)
     vol = annual_vol(daily_ret, trading_days)
-    bench_ann = annual_return(benchmark_nav, trading_days) if benchmark_nav is not None else None
-    excess = None
-    if benchmark_nav is not None:
-        bench_ret = benchmark_nav.pct_change(fill_method=None).reindex(daily_ret.index).fillna(0.0)
-        excess = daily_ret - bench_ret
+    if benchmark_ret is None and benchmark_nav is not None:
+        benchmark_ret = benchmark_nav.pct_change(fill_method=None)
+    excess, bench_common, common_days = benchmark_window(daily_ret, benchmark_ret)
+    bench_ann = None
+    if len(bench_common) >= 2:
+        bench_ann = annual_return((1 + bench_common).cumprod(), trading_days)
 
     result = {
         "total_return": round(total_return(nav), 4),
@@ -131,7 +165,13 @@ def summarize(
         )
     if bench_ann is not None:
         result["benchmark_annual"] = round(bench_ann, 4)
-        result["excess_annual"] = round(ann - bench_ann, 4)
-    if excess is not None:
+        # ann 是策略全窗口、bench_ann 是共同窗口 —— 两者不一致时宁可给 NaN，
+        # 也不拿两个长度不同的窗口相减（B2）。
+        same_window = int(len(daily_ret.dropna())) == common_days
+        result["excess_annual"] = round(ann - bench_ann, 4) if same_window else None
+    if common_days >= 2:
         result["information_ratio"] = round(information_ratio(excess, trading_days), 3)
+    # 覆盖率要显式写出来：改之前这两处缺口是静默的，报告里看不出来。
+    result["benchmark_days"] = int(benchmark_ret.notna().sum()) if benchmark_ret is not None else 0
+    result["common_days"] = common_days
     return result

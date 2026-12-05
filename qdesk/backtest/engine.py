@@ -235,7 +235,7 @@ def run(
     summary = metrics.summarize(
         nav,
         net,
-        benchmark_nav=bench_nav,
+        benchmark_ret=bench_ret,
         turnover=one_way,
         trading_days=cfg.trading_days,
     )
