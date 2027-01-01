@@ -2,7 +2,7 @@ fastapi>=0.110
 uvicorn>=0.27
 numpy>=1.26
 pandas>=2.0
-pydantic>=2.5
+pydantic>=2.14.4
 requests>=2.31
 # IC 用 spearman，pandas 把它转手给 scipy
 scipy>=1.11
