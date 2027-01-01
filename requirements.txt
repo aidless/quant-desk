@@ -1,7 +1,8 @@
 fastapi>=0.110; python_version < "3.11"
 fastapi>=0.170.3; python_version >= "3.11"
 uvicorn>=0.27
-numpy>=1.26
+numpy>=1.26; python_version < "3.12"
+numpy>=2.6.0; python_version >= "3.12"
 pandas>=2.0
 pydantic>=2.14.4
 requests>=2.31
