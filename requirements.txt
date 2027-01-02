@@ -5,7 +5,7 @@ numpy>=1.26; python_version < "3.12"
 numpy>=2.6.0; python_version >= "3.12"
 pandas>=2.0
 pydantic>=2.14.4
-requests>=2.31
+requests>=2.34.2
 # IC 用 spearman，pandas 把它转手给 scipy
 scipy>=1.11; python_version < "3.12"
 scipy>=1.18.1; python_version >= "3.12"
