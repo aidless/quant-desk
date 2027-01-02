@@ -1,6 +1,6 @@
 fastapi>=0.110; python_version < "3.11"
 fastapi>=0.170.3; python_version >= "3.11"
-uvicorn>=0.27
+uvicorn>=0.58.0
 numpy>=1.26; python_version < "3.12"
 numpy>=2.6.0; python_version >= "3.12"
 pandas>=2.0
